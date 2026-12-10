@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="darkreader-lock">
 <title>이지 고 훌라</title>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0c2a1c;--tbl:#237a4c;--tbl2:#0e4a2b;--tx:#eef8f1;--mu:#a8d4b8;--card:#fffdf6;--red:#c5252e;--gold:#ffd24d;--wood1:#dcb07c;--wood2:#b88852;--ok:#2f8f5b}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{color-scheme:dark light}
 html,body{overflow:hidden;overscroll-behavior:none;margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #app{display:grid;height:100vh;height:100dvh;box-sizing:border-box;padding:6px;gap:6px;max-width:1400px;margin:0 auto;
@@ -345,6 +348,8 @@ function doDraw(p,f){let c;if(f)c=G.disc.pop();else{refill();c=G.deck.pop();if(!
 function doReg(p,cs,solo){if(p!==0&&!ANIM)return flyTo(p,cs,'.tb .melds',()=>doReg0(p,cs,solo));doReg0(p,cs,solo)}
 function doReg0(p,cs,solo){snd('reg');const h=G.hands[p];G.melds.push({o:p,cards:cs,seven:solo,tid:G.tid});cs.forEach(c=>h.splice(h.indexOf(c),1));
  if(G.phase==='tq'){G.phase='play';G.tq=null}lg(`${pn(p)} 등록 ${cs.map(ct).join(' ')}`);G.sel=[];G.msg='';chk(p)}
+function doAttN(p,i,cs){if(p!==0&&!ANIM)return flyTo(p,cs,`.meld[data-mi="${i}"]`,()=>doAttN0(p,i,cs));doAttN0(p,i,cs)}
+function doAttN0(p,i,cs){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,...cs];cs.forEach(c=>h.splice(h.indexOf(c),1));lg(`${pn(p)} 붙임 ${cs.map(ct).join(' ')} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
 function doAtt(p,i,c){if(p!==0&&!ANIM)return flyTo(p,[c],`.meld[data-mi="${i}"]`,()=>doAtt0(p,i,c));doAtt0(p,i,c)}
 function doAtt0(p,i,c){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,c];h.splice(h.indexOf(c),1);lg(`${pn(p)} 붙임 ${ct(c)} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
 function doDis(p,c){snd('dis');const h=G.hands[p];h.splice(h.indexOf(c),1);G.disc.push(c);G.sel=[];G.msg='';lg(`${pn(p)} 버림 ${ct(c)}`);
@@ -380,7 +385,7 @@ function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].m
  else{const seg=()=>o.slice(P.a,P.b+1).map(k=>by.get(k));
   if(P.b+1<o.length&&compat([...seg(),by.get(o[P.b+1])]))P.b++;
   else if(P.a>0&&compat([by.get(o[P.a-1]),...seg()]))P.a--;
-  else{const n=G.sel.length;toast(n>=3||by.get(P.id).r===7?`${n}장 선택 · 끌어다 놓거나 등록을 누르세요`:'이어지는 카드가 더 없어요 (등록은 3장 이상)');return}
+  else{const n=G.sel.length;toast(n>=2||by.get(P.id).r===7?`${n}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`:'이어지는 카드가 더 없어요');return}
   G.sel=o.slice(P.a,P.b+1)}
  paintSel();toast(`${G.sel.length}장 선택`);try{navigator.vibrate&&SET.vib&&navigator.vibrate(15)}catch(e){}
  P.t=setTimeout(grow,500)}
@@ -420,15 +425,15 @@ function regChk(p,cs){if(!cs.length)return{e:'등록할 카드를 선택하세�
  if(G.phase==='tq'){if(!cs.some(c=>c.id===G.tq.id)||!okMeld(cs,3))return{e:'땡큐 카드가 들어간 3장 이상의 북/런이어야 해요'}}
  else{solo=cs.length===1&&cs[0].r===7;if(!solo&&!okMeld(cs,3))return{e:'북(같은 숫자) 또는 런(같은 무늬 연속) 3장 이상, 또는 7 한 장이에요'}}
  return{solo}}
-function attChk(p,i,c){if(!c)return{e:'붙일 카드 1장을 선택하세요'};
+function attChk(p,i,c0){const cs=(Array.isArray(c0)?c0:[c0]).filter(Boolean);if(!cs.length||(Array.isArray(c0)&&cs.length!==c0.length))return{e:'붙일 카드를 선택하세요'};
  if(!G.melds.some(m=>m.o===p))return{e:'먼저 직접 등록해야 붙일 수 있어요'};
- const m=G.melds[i];if(!m||!okMeld([...m.cards,c],m.seven?1:3))return{e:'그 멜드에는 붙일 수 없어요'};return{}}
+ const m=G.melds[i];if(!m||!okMeld([...m.cards,...cs],m.seven?1:3))return{e:'그 멜드에는 붙일 수 없어요'};return{}}
 function send(d){G.sel=[];d.x='act';d.gid=G.gid;try{NET.r.emit('hula',d).catch(()=>{})}catch(e){}}
 function draw(f){if(G){G.idle=0;G.aw=false}if(!mine()||G.phase!=='draw'||G.win)return;if(!tutOK('draw',{f:!!f}))return;if(GST())return send({a:'draw',f:f?1:0});doDraw(0,f)}
 function reg(){if(G){G.idle=0;G.aw=false}if(!mine()||G.phase==='draw')return;const cs=chosen(),k=regChk(0,cs);if(k.e)return note(k.e);if(!tutOK('reg',{ids:cs.map(c=>c.id)}))return;
  if(GST())return send({a:'reg',ids:cs.map(c=>c.id)});doReg(0,cs,k.solo)}
-function att(i){if(G){G.idle=0;G.aw=false}if(!mine()||G.phase!=='play')return;const cs=chosen();if(cs.length!==1)return note('붙일 카드 1장을 선택하세요');
- const k=attChk(0,i,cs[0]);if(k.e)return note(k.e);if(!tutOK('att',{i,id:cs[0].id}))return;if(GST())return send({a:'att',i,id:cs[0].id});doAtt(0,i,cs[0])}
+function att(i){if(G){G.idle=0;G.aw=false}if(!mine()||G.phase!=='play')return;const cs=chosen();if(!cs.length)return note('붙일 카드를 선택하세요');
+ const k=attChk(0,i,cs);if(k.e)return note(k.e);if(!tutOK('att',{i,id:cs[0].id}))return;if(GST())return send({a:'att',i,ids:cs.map(c=>c.id)});doAttN(0,i,cs)}
 function dis(){if(G){G.idle=0;G.aw=false}if(!mine()||G.phase!=='play')return;const cs=chosen();if(cs.length!==1)return note('버릴 카드 1장을 선택하세요');if(!tutOK('dis',{id:cs[0].id}))return;
  if(GST())return send({a:'dis',id:cs[0].id});doDis(0,cs[0])}
 function giveUpMe(){if(G){G.idle=0;G.aw=false}if(mine()&&G.phase==='tq'){if(!tutOK('give'))return;if(GST())send({a:'give'});else giveUp(0)}}
@@ -721,7 +726,7 @@ function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d
  switch(d.a){
   case'draw':if(t&&G.phase==='draw')doDraw(s,!!d.f);break;
   case'reg':{if(!t||G.phase==='draw'||!Array.isArray(d.ids))break;const cs=d.ids.map(cdf);if(cs.some(c=>!c))break;const k=regChk(s,cs);if(k.e)return err(k.e);doReg(s,cs,k.solo);break}
-  case'att':{if(!t||G.phase!=='play')break;const c=cdf(d.id),k=attChk(s,d.i,c);if(k.e)return err(k.e);doAtt(s,d.i,c);break}
+  case'att':{if(!t||G.phase!=='play')break;const ids=Array.isArray(d.ids)?d.ids.slice(0,8):[d.id],cs=ids.map(cdf);if(new Set(ids).size!==ids.length)break;const k=attChk(s,d.i,cs);if(k.e)return err(k.e);doAttN(s,d.i,cs);break}
   case'dis':{if(!t||G.phase!=='play')break;const c=cdf(d.id);if(c)doDis(s,c);break}
   case'stop':if(t&&stopOk(s))fin('stop',s);break;
   case'give':if(G.turn===s&&G.phase==='tq')giveUp(s);break;
