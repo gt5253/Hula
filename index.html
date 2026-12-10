@@ -632,10 +632,16 @@ function makeFB(){
   es1.addEventListener('patch',e=>{try{const m=JSON.parse(e.data);onPt(m.path,m.data,true)}catch(_){}});
   // 메시지 스트림
   const es2=new EventSource(url('rooms/'+name+'/msgs'));R.es2=es2;let first=true;
-  es2.addEventListener('put',e=>{try{const m=JSON.parse(e.data);
-   if(m.path==='/'){if(first){first=false;R.old=new Set(Object.keys(m.data||{}))}return}
-   const key=m.path.split('/')[1],v=m.data;if(!v||typeof v!=='object'||(R.old&&R.old.has(key)))return;
-   const cbs=R.cbM[v.t]||[];let dd=v.d;try{if(typeof dd==='string')dd=JSON.parse(dd)}catch(_){return}const msg={data:dd,peer:v.f,isMe:v.f===me,sameTab:v.f===me};cbs.slice().forEach(f=>{try{f(msg)}catch(_){}})}catch(_){}});
+  R.done=new Set();R.old=null;
+  const deliver=(key,v)=>{if(!v||typeof v!=='object'||R.done.has(key)||(R.old&&R.old.has(key)))return;R.done.add(key);if(R.done.size>400){const a=[...R.done].slice(-200);R.done=new Set(a)}
+   if(window.FBD)FBD.rx++;let dd=v.d;try{if(typeof dd==='string')dd=JSON.parse(dd)}catch(_){return}
+   const msg={data:dd,peer:v.f,isMe:v.f===me,sameTab:v.f===me};(R.cbM[v.t]||[]).slice().forEach(f=>{try{f(msg)}catch(_){}})};
+  const onMs=e=>{try{const m=JSON.parse(e.data);
+   if(m.path==='/'){if(first){first=false;R.old=new Set(Object.keys(m.data||{}));return}
+    Object.keys(m.data||{}).forEach(k=>deliver(k,m.data[k]));return}
+   const ks=m.path.split('/').filter(Boolean);if(ks.length===1)deliver(ks[0],m.data)}catch(_){}};
+  es2.addEventListener('put',onMs);es2.addEventListener('patch',onMs);
+  es2.onopen=()=>{if(window.FBD)FBD.s2='연결됨'};es2.onerror=()=>{if(window.FBD)FBD.s2='끊김'};
   R.timer=setInterval(hb,4000);R.timer2=setInterval(chk,2000);
   R.pres=R.pres||{};setTimeout(hb,50);
   return R}
@@ -649,7 +655,7 @@ function makeFB(){
     if(!ch)return Promise.resolve();
     R.sig='';const s=sigOf2(R);R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}});
     return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'PUT',body:JSON.stringify({p:n,h:R.hbn})}).then(()=>{})},
-   emit(topic,data){const key=null;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
+   emit(topic,data){if(window.FBD)FBD.tx++;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
    leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
    join:null}}
  const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
@@ -658,6 +664,9 @@ function makeFB(){
  main.join=async name=>{name=String(name).replace(/[^a-zA-Z0-9_-]/g,'');return api(open(name))};
  window.addEventListener('pagehide',()=>{Object.keys(rooms).forEach(n=>{try{fetch(url('rooms/'+n+'/peers/'+me),{method:'DELETE',keepalive:true})}catch(e){}})});
  return main}
+window.FBD={rx:0,tx:0,s2:'…',v:'v3'};
+(function(){const d=document.createElement('div');d.style.cssText='position:fixed;left:3px;bottom:1px;font:10px monospace;color:#7f7;z-index:99;pointer-events:none;opacity:.8';document.body.appendChild(d);
+ setInterval(()=>{try{d.textContent=FBD.v+' 방'+(typeof NET!=='undefined'&&NET?NET.r.peers().length:'-')+'명 수신'+FBD.rx+' 송신'+FBD.tx+' '+FBD.s2}catch(e){}},700)})();
 const hasCl=()=>!!(window.claude&&claude.use);
 let FBM=null;const fbRoom=()=>{if(!FBM){try{FBM=makeFB()}catch(e){FBM=null}}return FBM};
 
