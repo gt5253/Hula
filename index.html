@@ -635,7 +635,7 @@ function makeFB(){
   es2.addEventListener('put',e=>{try{const m=JSON.parse(e.data);
    if(m.path==='/'){if(first){first=false;R.old=new Set(Object.keys(m.data||{}))}return}
    const key=m.path.split('/')[1],v=m.data;if(!v||typeof v!=='object'||(R.old&&R.old.has(key)))return;
-   const cbs=R.cbM[v.t]||[];const msg={data:v.d,peer:v.f,isMe:v.f===me,sameTab:v.f===me};cbs.slice().forEach(f=>{try{f(msg)}catch(_){}})}catch(_){}});
+   const cbs=R.cbM[v.t]||[];let dd=v.d;try{if(typeof dd==='string')dd=JSON.parse(dd)}catch(_){return}const msg={data:dd,peer:v.f,isMe:v.f===me,sameTab:v.f===me};cbs.slice().forEach(f=>{try{f(msg)}catch(_){}})}catch(_){}});
   R.timer=setInterval(hb,4000);R.timer2=setInterval(chk,2000);
   R.pres=R.pres||{};setTimeout(hb,50);
   return R}
@@ -649,7 +649,7 @@ function makeFB(){
     if(!ch)return Promise.resolve();
     R.sig='';const s=sigOf2(R);R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}});
     return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'PUT',body:JSON.stringify({p:n,h:R.hbn})}).then(()=>{})},
-   emit(topic,data){const key=null;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:data,f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
+   emit(topic,data){const key=null;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
    leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
    join:null}}
  const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
