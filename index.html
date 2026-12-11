@@ -297,8 +297,8 @@ function flyTo(p,cs,sel,cb){const from=document.querySelector(`.av[data-p="${p}"
  g.className='ghost';g.style.transition='none';g.textContent=cs.map(ct).join(' ');
  g.style.transform=`translate(-50%,-50%) rotate(${isPor()?90*ROT:0}deg)`;
  g.style.left=(a.left+a.width/2)+'px';g.style.top=(a.top+a.height/2)+'px';document.body.appendChild(g);g.getBoundingClientRect();
- g.style.transition='left .75s ease-in-out, top .75s ease-in-out';g.style.left=(b.left+b.width/2)+'px';g.style.top=(b.top+b.height/2)+'px';
- setTimeout(()=>{g.remove();ANIM=false;if(G&&!G.over)cb()},800)}
+ g.style.transition='left .5s ease-in-out, top .5s ease-in-out';g.style.left=(b.left+b.width/2)+'px';g.style.top=(b.top+b.height/2)+'px';
+ setTimeout(()=>{g.remove();ANIM=false;if(G&&!G.over)cb()},550)}
 /* 자리: 0=나(아래), 시계 방향으로 왼쪽→위→오른쪽 */
 const seat=(n,p)=>p===0?'b':({2:['b','t'],3:['b','l','r'],4:['b','l','t','r']})[n][p];
 
@@ -345,12 +345,12 @@ function chk(p){if(!G.hands[p].length)fin('out',p);else render()}
 function doDraw(p,f){let c;if(f)c=G.disc.pop();else{refill();c=G.deck.pop();if(!c&&G.disc.length)c=G.disc.pop()}
  if(!c){lg('뽑을 카드가 없어 스톱 처리');return fin('stop',p)}
  G.hands[p].push(c);G.phase='play';G.sel=[];G.msg='';lg(`${pn(p)} ${f?'버린 패 '+ct(c)+' 가져옴':'덱에서 뽑음'}`);render()}
-function doReg(p,cs,solo){if(p!==0&&!ANIM)return flyTo(p,cs,'.tb .melds',()=>doReg0(p,cs,solo));doReg0(p,cs,solo)}
+function doReg(p,cs,solo){if(p!==0&&!ANIM&&!G.hu[p])return flyTo(p,cs,'.tb .melds',()=>doReg0(p,cs,solo));doReg0(p,cs,solo)}
 function doReg0(p,cs,solo){snd('reg');const h=G.hands[p];G.melds.push({o:p,cards:cs,seven:solo,tid:G.tid});cs.forEach(c=>h.splice(h.indexOf(c),1));
  if(G.phase==='tq'){G.phase='play';G.tq=null}lg(`${pn(p)} 등록 ${cs.map(ct).join(' ')}`);G.sel=[];G.msg='';chk(p)}
-function doAttN(p,i,cs){if(p!==0&&!ANIM)return flyTo(p,cs,`.meld[data-mi="${i}"]`,()=>doAttN0(p,i,cs));doAttN0(p,i,cs)}
+function doAttN(p,i,cs){if(p!==0&&!ANIM&&!G.hu[p])return flyTo(p,cs,`.meld[data-mi="${i}"]`,()=>doAttN0(p,i,cs));doAttN0(p,i,cs)}
 function doAttN0(p,i,cs){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,...cs];cs.forEach(c=>h.splice(h.indexOf(c),1));lg(`${pn(p)} 붙임 ${cs.map(ct).join(' ')} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
-function doAtt(p,i,c){if(p!==0&&!ANIM)return flyTo(p,[c],`.meld[data-mi="${i}"]`,()=>doAtt0(p,i,c));doAtt0(p,i,c)}
+function doAtt(p,i,c){if(p!==0&&!ANIM&&!G.hu[p])return flyTo(p,[c],`.meld[data-mi="${i}"]`,()=>doAtt0(p,i,c));doAtt0(p,i,c)}
 function doAtt0(p,i,c){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,c];h.splice(h.indexOf(c),1);lg(`${pn(p)} 붙임 ${ct(c)} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
 function doDis(p,c){snd('dis');const h=G.hands[p];h.splice(h.indexOf(c),1);G.disc.push(c);G.sel=[];G.msg='';lg(`${pn(p)} 버림 ${ct(c)}`);
  if(!h.length)return fin('out',p);G.first=false;G.tid++;G.turn=(p+1)%G.n;G.phase='draw';if(G.war)openWin(p,c);render()}
@@ -720,7 +720,7 @@ function bcast(force){if(!NET||!NET.host||!G||!G.gid)return;const S=snap(),j=JSO
 function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d.gid!==G.gid)return;
  if(d.a==='next'){if(G.over){NET.nx.add(s);checkNext()}return}
  if(G.over)return;
- if(ANIM){setTimeout(()=>hAct(m),250);return}
+ if(ANIM){setTimeout(()=>hAct(m),80);return}
  const h=G.hands[s],cdf=id=>h.find(c=>c.id===id),err=e=>{try{NET.r.emit('hula',{x:'err',to:m.peer,m:e}).catch(()=>{})}catch(_){}};
  const t=G.turn===s&&!G.win;
  switch(d.a){
