@@ -303,7 +303,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1216.7';
+const APP_VER='v1216.8';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -446,20 +446,22 @@ function cands(h,solo){const out=[],seen=new Set();
  return out}
 function handGroups(h){const g=bestMelds(h,false).map(m=>m.slice()),u=new Set(g.flat().map(c=>c.id));
  h.forEach(c=>{if(c.r!==7||u.has(c.id))return;const d=h.find(x=>x.s===c.s&&(x.r===6||x.r===8)&&!u.has(x.id));if(d){g.push([c,d]);u.add(c.id);u.add(d.id)}});return g}
-function bestMelds(h,solo){const cs=cands(h,solo).map(m=>({m,w:wt(m)}));let best={w:0,l:[]};const used=new Set(),l=[];
+function bestMelds(h,solo,flt){const cs=cands(h,solo).filter(flt||(()=>true)).map(m=>({m,w:wt(m)}));let best={w:0,l:[]};const used=new Set(),l=[];
  (function rec(i,w){if(w>best.w)best={w,l:[...l]};for(let j=i;j<cs.length;j++){const x=cs[j];if(x.m.some(c=>used.has(c.id)))continue;x.m.forEach(c=>used.add(c.id));l.push(x.m);rec(j+1,w+x.w);l.pop();x.m.forEach(c=>used.delete(c.id))}})(0,0);
  return best.l.sort((a,b)=>wt(b)-wt(a))}
 function meldWith(cards,card){const l=cands(cards,false).filter(m=>m.some(c=>c.id===card.id));return l.length?l.sort((a,b)=>wt(b)-wt(a))[0]:null}
 
 /* ---------- 내 패 정렬/고정 ---------- */
 function syncOrd(){const ids=new Set(G.hands[0].map(c=>c.id));G.ord=G.ord.filter(i=>ids.has(i));G.pin=new Set([...G.pin].filter(i=>ids.has(i)));G.hands[0].forEach(c=>{if(!G.ord.includes(c.id))G.ord.push(c.id)})}
-function mfil(ms,m){return ms.filter(g=>m==='s'?g.every(c=>c.s===g[0].s):g.every(c=>c.r===g[0].r))}
-function meldFirst(cards,m){const f=m==='s'?(a,b)=>a.s-b.s||a.r-b.r:(a,b)=>a.r-b.r||a.s-b.s;let ms=[];try{ms=mfil(bestMelds(cards,false),m)}catch(e){}
+const kindF=m=>g=>m==='s'?g.every(c=>c.s===g[0].s):g.every(c=>c.r===g[0].r);
+function mfil(ms,m){return ms.filter(kindF(m))}
+const kindMelds=(cards,m)=>{try{return bestMelds(cards,false,kindF(m))}catch(e){return[]}};
+function meldFirst(cards,m){const f=m==='s'?(a,b)=>a.s-b.s||a.r-b.r:(a,b)=>a.r-b.r||a.s-b.s;let ms=kindMelds(cards,m);
  ms=ms.map(g=>[...g].sort((a,b)=>a.s-b.s||a.r-b.r)).sort((a,b)=>f(a[0],b[0]));const used=new Set(ms.flat().map(c=>c.id));
  return[...ms.flat(),...cards.filter(c=>!used.has(c.id)).sort(f)].map(c=>c.id)}
 function sortHand(m){if(!G||G.over)return;syncOrd();const by=new Map(G.hands[0].map(c=>[c.id,c]));
  const pinned=G.ord.filter(i=>G.pin.has(i)),free=G.ord.filter(i=>!G.pin.has(i)).map(i=>by.get(i));
- const fo=meldFirst(free,m),mset=new Set(mfil(bestMelds(free,false),m).flat().map(c=>c.id)),lead=fo.filter(i=>mset.has(i)),tail=fo.filter(i=>!mset.has(i));G.ord=[...lead,...pinned,...tail];G.msg='';render()}
+ const fo=meldFirst(free,m),mset=new Set(kindMelds(free,m).flat().map(c=>c.id)),lead=fo.filter(i=>mset.has(i)),tail=fo.filter(i=>!mset.has(i));G.ord=[...lead,...pinned,...tail];G.msg='';render()}
 function togglePin(){if(!G||G.over)return;syncOrd();const ids=G.sel.filter(i=>G.ord.includes(i));if(!ids.length)return note('고정할 카드를 먼저 선택하세요');
  if(ids.some(i=>!G.pin.has(i))){const old=G.ord.filter(i=>G.pin.has(i)),nw=G.ord.filter(i=>ids.includes(i)&&!G.pin.has(i)),rest=G.ord.filter(i=>!G.pin.has(i)&&!ids.includes(i));ids.forEach(i=>G.pin.add(i));G.ord=[...old,...nw,...rest]}
  else{ids.forEach(i=>G.pin.delete(i));const pinned=G.ord.filter(i=>G.pin.has(i)),un=G.ord.filter(i=>ids.includes(i)),rest=G.ord.filter(i=>!G.pin.has(i)&&!ids.includes(i));G.ord=[...pinned,...un,...rest]}
