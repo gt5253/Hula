@@ -303,7 +303,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1216.8';
+const APP_VER='v1216.9';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -900,8 +900,9 @@ function roomList(md){if(!ROOM)return[];const by={};
  return Object.values(by).sort((a,b)=>a.rc-b.rc||(a.c<b.c?-1:1))}
 function saveRoom(){try{if(NET)localStorage.setItem('hula.room',JSON.stringify({code:NET.code,ts:Date.now()}))}catch(e){}}
 async function autoMatch(md){if(NET)return;const z=cfg.lsz,r=roomList(md).filter(x=>!z||x.rs===z)[0];
- if(r)netJoin(r.c,md,false);else netJoin(mkCode(),md,false,false,{sz:z||4})}
-function makeRoom(md){if(NET)return;netJoin(mkCode(),md,true,false,{sl:'xxx'})}
+ if(r)netJoin(r.c,md,false);else makeRoom(md)}
+/* 방 만들기: 고른 인원만큼 참여자 칸을 열어 둠 (2~4명은 4명) */
+function makeRoom(md){if(NET)return;const z=cfg.lsz||4;netJoin(mkCode(),md,true,false,{sl:'ppp'.slice(0,z-1)})}
 function makeSecret(){const c=(SPW||'').replace(/[^0-9]/g,'');if(c.length!==5){NMSG='비밀번호 숫자 5자리를 입력하세요';return render()}netJoin(c,SMD,true,true,{sl:'xxx',chk:'mk'})}
 function joinCode(v,secret){const c=String(v||'').replace(/[^0-9]/g,'');if(c.length!==(secret?5:6)){NMSG=secret?'비밀번호 숫자 5자리를 입력하세요':'방 번호 6자리를 입력하세요';return render()}netJoin(c,null,true,false,{chk:'jn'})}
 function tryRoom(){if(!hasCl()){const r=fbRoom();if(r&&!ROOM){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return Promise.resolve(r)}return hasCl()?claude.use('room').then(r=>{if(r){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render()}return r}).catch(()=>null):Promise.resolve(null)}
