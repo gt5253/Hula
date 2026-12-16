@@ -303,7 +303,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1216.9';
+const APP_VER='v1217.1';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -661,7 +661,7 @@ function aiPlay(p){const h=G.hands[p],ms=bestMelds(h,true);
 
 /* ---------- 정산 ---------- */
 function fin(kind,who){clearWin();clearTimeout(T);
- const sc=G.hands.map((h,p)=>{const b=h.reduce((a,c)=>a+val(c)*(c.r===7&&G.pd&&G.pd[p]?2:1),0);return (hasReg(p)||!(G.pd&&G.pd[p]))?b:b*2});
+ const s7=p=>(G.pd&&G.pd[p])||(kind==='stop'&&p===who),sc=G.hands.map((h,p)=>{const b=h.reduce((a,c)=>a+val(c)*(c.r===7&&s7(p)?2:1),0);return (hasReg(p)||!(G.pd&&G.pd[p]))?b:b*2});
  const pen=Array(G.n).fill(0);let t;
  if(kind==='out'){sc.forEach((v,p)=>pen[p]=p===who?0:v);t=`${pn(who)}가 패를 모두 털었어요`}
  else if(sc.some((v,p)=>p!==who&&v<sc[who])){pen[who]=sc.reduce((a,b)=>a+b,0);t=`${pn(who)} 스톱 실패 · 전원의 점수를 떠안아요`}
@@ -669,7 +669,7 @@ function fin(kind,who){clearWin();clearTimeout(T);
  const hula=kind==='out'&&G.melds.filter(m=>m.o===who).every(m=>m.tid===G.tid);
  if(hula){pen.forEach((v,i)=>pen[i]=v*2);t='훌라! '+t+' · 점수 2배'}
  const ex=G.hands.map((h,p)=>{const raw=h.reduce((a,c)=>a+val(c),0),sv=h.filter(c=>c.r===7).length,d7=sv&&G.pd&&G.pd[p],nr=!hasReg(p)&&!!(G.pd&&G.pd[p]);
-  let a=[`손패 ${raw}점`];if(d7)a.push(`차례가 지났는데 7이 ${sv}장 남아서 +${sv*7}`);if(nr)a.push(`등록을 한 번도 못 해서 ×2`);
+  let a=[`손패 ${raw}점`];if(sv&&kind==='stop'&&p===who)a.push(`스톱할 때 7이 ${sv}장 있어서 +${sv*7}`);else if(d7)a.push(`차례가 지났는데 7이 ${sv}장 남아서 +${sv*7}`);if(nr)a.push(`등록을 한 번도 못 해서 ×2`);
   let r;if(kind==='out')r=p===who?'패를 모두 털었어요':'';else if(pen[who]>0&&sc.some((v,q)=>q!==who&&v<sc[who]))r=p===who?`스톱했지만 더 낮은 사람이 있어서 전원의 점수를 떠안음`:'';else r=p===who?'스톱 성공':'';
   if(hula&&p!==who&&kind==='out')r+=' 훌라라서 ×2';
   return a.join(' · ')+' → '+sc[p]+'점'+(r?' · '+r:'')});
@@ -878,7 +878,7 @@ const roomAi=()=>[...roomSl()].filter(c=>c==='a').length;
 const roomCap=()=>1+[...roomSl()].filter(c=>c==='p').length;
 const roomSz=()=>1+[...roomSl()].filter(c=>c!=='x').length;
 const isHost=()=>{const h=members()[0];return !!(h&&h.isMe&&h.sameTab)};
-function netSlot(i){if(!NET||G||!isHost()||!roomOwn())return;if(NET.rdy)return toast('준비를 취소하면 자리를 바꿀 수 있어요');
+function netSlot(i){if(!NET||G||!isHost()||!roomOwn())return;if(NET.rdy&&!(roomSl()[i]==='p'&&!seatMap()[i])&&roomSl()[i]!=='a')return toast('준비를 취소하면 자리를 바꿀 수 있어요');
  const sl=[...roomSl()],nx={x:'p',p:'a',a:'x'};sl[i]=nx[sl[i]];
  try{NET.r.presence({sl:sl.join('')}).catch(()=>{})}catch(e){}render();setTimeout(()=>{if(NET&&!G)render()},400)}
 /* 참여자 자리: 각자 빈 참여자 칸 하나를 잡고(si), 먼저 들어온 사람이 우선 */
@@ -925,7 +925,7 @@ function netLeave(){if(!NET)return;const n=NET;NET=null;if(!G){try{localStorage.
 function netReady(){if(!NET||G)return;NET.rdy=NET.rdy?0:1;NET.r.presence({rdy:NET.rdy}).catch(()=>{});render()}
 function netFull(){if(!NET||G)return false;const me=members().find(p=>p.isMe&&p.sameTab),ms=members();return !!me&&ms[0]!==me&&!seatMap().includes(me)&&freeSeats()===0}
 function netStart(){if(!NET||G)return;const ms=members(),me=ms[0];if(!me||!me.isMe||!me.sameTab)return;
- const sl=roomSl(),sm=seatMap(),seats=[me];[...sl].forEach((t,i)=>{if(t==='p')seats.push(sm[i]||null);else if(t==='a')seats.push(null)});
+ const sl=roomSl(),sm=seatMap(),seats=[me];if([0,1,2].some(i=>sl[i]==='p'&&!sm[i]))return;[...sl].forEach((t,i)=>{if(t==='p')seats.push(sm[i]);else if(t==='a')seats.push(null)});
  const n=seats.length;if(n<2)return;
  const pl=seats.map(p=>p?p.peer:null),hu=seats.map(p=>!!p),nm=seats.map(p=>p?String(p.presence.nm).slice(0,8):''),pp=seats.map(p=>p?String(p.presence.pid||'').slice(0,12):'');
  const av=[];seats.forEach(p=>av.push(p&&ANI[p.presence.an]&&!av.includes(p.presence.an)?p.presence.an:null));
@@ -1012,7 +1012,7 @@ function onMsg(m){const d=m.data;if(!NET||!d||typeof d!=='object'||(m.isMe&&m.sa
 function netWatch(){if(!NET)return;const ids=new Set(NET.r.peers().map(p=>p.peer));
  if(!G){const ms=members();
   if(ms.length>=1&&ms[0].isMe&&roomSz()>=2){const sd=seatMap().filter(Boolean),hs=[ms[0],...sd];
-   if(hs.every(p=>p.presence.rdy)||(!roomOwn()&&freeSeats()===0))return netStart()}
+   if(freeSeats()===0&&(hs.every(p=>p.presence.rdy)||!roomOwn()))return netStart()}
   if(ms.length===1&&!NET.byCode&&!roomOwn()&&++NET.alone>=3){const md=roomMd(),t0=ms[0].presence.t||0,z=NET.lsz,o=roomList(md).find(x=>x.rc<t0&&(!z||x.rs===z));
    if(o){netLeave();netJoin(o.c,md,false)}}
   else if(ms.length!==1)NET.alone=0;
@@ -1051,7 +1051,7 @@ function multiHTML(){
   if(t==='a')return `<${tg} class="seat a ${pos}"${at}><div class="ic">🤖</div><b>AI</b></${tg}>`;
   const p=sm[i];return p?`<${tg} class="seat p on ${pos}${p===me?' mine':''}"${at}><div class="pv">${pv(p)}</div><b>${nm(p)}${p.presence.rdy?' ✔':''}</b><span class="st">${p===me?'나':'참여자'}</span></${tg}>`:`<${tg} class="seat p ${pos}"${at}><div class="ic">👤</div><b>빈자리</b><span class="st">참여자 대기</span></${tg}>`};
  const pvR=roomPv(),wait=ms.slice(1).filter(p=>!sm.includes(p)).length,sz=roomSz(),filled=1+sm.filter(Boolean).length+roomAi();
- const hint=NET.S?'다음 판에 빈자리가 생기면 들어가요':netFull()?'빈자리가 없어요. 방장이 자리를 열어 줄 때까지 기다려요':hz?(sz<2?'위의 칸을 눌러 자리를 열어 주세요 · ✕ → 참여자 → AI':'칸을 누르면 ✕ → 참여자 → AI 순서로 바뀌어요 · 모두 준비하면 시작해요'):own?'모두 준비하면 시작해요':`${sz}명 방 · 자리가 다 차면 바로 시작해요 · 모두 준비해도 시작해요`;
+ const hint=NET.S?'다음 판에 빈자리가 생기면 들어가요':netFull()?'빈자리가 없어요. 방장이 자리를 열어 줄 때까지 기다려요':freeSeats()&&ms.length>0&&ms.slice(0,1+seatMap().filter(Boolean).length).every(p=>p.presence.rdy)?(hz?`참여자 칸 ${freeSeats()}개가 비어 있어요 · 사람이 들어오거나, 빈 칸을 ✕나 AI로 바꾸면 시작해요`:`참여자 ${freeSeats()}명을 기다리는 중이에요`):hz?(sz<2?'위의 칸을 눌러 자리를 열어 주세요 · ✕ → 참여자 → AI':'칸을 누르면 ✕ → 참여자 → AI 순서로 바뀌어요 · 참여자 칸이 다 차고 모두 준비하면 시작해요'):own?'참여자 칸이 다 차고 모두 준비하면 시작해요':`${sz}명 방 · 자리가 다 차면 바로 시작해요`;
  return `<div class="wt"><div class="wseats">${[...sl].map(box).join('')}</div>
   <div class="wtb"><button class="btn back" onclick="netLeave();render()">← 나가기</button>
    <div class="wti">${pvR?'🔒 비밀방 · ':''}${md==='war'?'전투훌라':'일반훌라'}</div><div class="wcd">${pvR?'비밀번호':'방 번호'} <b>${esc(NET.code)}</b> <small>(${filled}/${sz})</small></div>
