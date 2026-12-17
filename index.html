@@ -311,7 +311,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.1';
+const APP_VER='v1218.2';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -452,7 +452,7 @@ function cands(h,solo){const out=[],seen=new Set();
    for(const L of[3,4,g.length])if(L>=3&&L<=g.length)add(g.slice(0,L))}}
  if(solo)h.forEach(c=>{if(c.r===7){out.push([c]);h.forEach(d=>{if(d.s===c.s&&(d.r===6||d.r===8))out.push([c,d])})}});
  return out}
-function handGroups(h){let g;if(G&&G.smode){const a=kindMelds(h,G.smode).map(m=>m.slice()),ua=new Set(a.flat().map(c=>c.id));g=[...a,...bestMelds(h.filter(c=>!ua.has(c.id)),false).map(m=>m.slice())]}else g=bestMelds(h,false).map(m=>m.slice());const u=new Set(g.flat().map(c=>c.id));
+function handGroups(h){const md=G&&G.smode;const g=md?kindMelds(h,md).map(m=>m.slice()):bestMelds(h,false).map(m=>m.slice());const u=new Set(g.flat().map(c=>c.id));if(md==='n')return g;
  h.forEach(c=>{if(c.r!==7||u.has(c.id))return;const d=h.find(x=>x.s===c.s&&(x.r===6||x.r===8)&&!u.has(x.id));if(d){g.push([c,d]);u.add(c.id);u.add(d.id)}});return g}
 function bestMelds(h,solo,flt){const cs=cands(h,solo).filter(flt||(()=>true)).map(m=>({m,w:wt(m)}));let best={w:0,l:[]};const used=new Set(),l=[];
  (function rec(i,w){if(w>best.w)best={w,l:[...l]};for(let j=i;j<cs.length;j++){const x=cs[j];if(x.m.some(c=>used.has(c.id)))continue;x.m.forEach(c=>used.add(c.id));l.push(x.m);rec(j+1,w+x.w);l.pop();x.m.forEach(c=>used.delete(c.id))}})(0,0);
@@ -553,7 +553,7 @@ function grpSel(id){const o=G.ord,i=o.indexOf(id);if(i<0)return;const by=new Map
  if(best){G.sel=o.slice(best[0],best[1]+1);toast(`${G.sel.length}장 선택 · 가운데로 끌어다 놓으면 등록돼요`)}
  else{G.sel=[id];toast(by.get(id).r===7?'7 한 장 선택':'나란히 놓인 등록 가능한 조합이 없어요')}
  paintSel();try{navigator.vibrate&&SET.vib&&navigator.vibrate(20)}catch(e){}}
-const compat=cs=>sameSet(cs)||runOK(cs);
+const compat=cs=>G&&G.smode==='n'?sameSet(cs):G&&G.smode==='s'?runOK(cs):(sameSet(cs)||runOK(cs));
 function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].map(c=>[c.id,c]));
  if(!P.lp){P.lp=true;P.a=P.b=o.indexOf(P.id);if(P.a<0)return;G.sel=[P.id];let gr=null;try{gr=handGroups(G.hands[0]).find(g=>g.some(c=>c.id===P.id))}catch(e){}
   if(gr&&gr.length>=2){const sg=sameSet(gr)?[...gr]:runSort(gr);P.gr=sg;P.ga=P.gb=sg.findIndex(c=>c.id===P.id)}}
@@ -562,7 +562,7 @@ function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].m
   if(!P.fb){const seg=()=>o.slice(P.a,P.b+1).map(k=>by.get(k));
    if(P.b+1<o.length&&compat([...seg(),by.get(o[P.b+1])])){P.b++;ok=true;G.sel=o.slice(P.a,P.b+1)}
    else if(P.a>0&&compat([by.get(o[P.a-1]),...seg()])){P.a--;ok=true;G.sel=o.slice(P.a,P.b+1)}}
-  if(!ok){const cs=G.sel.map(k=>by.get(k)),ex=o.map(k=>by.get(k)).find(c=>c&&!G.sel.includes(c.id)&&c.s===cs[0].s&&runOK([...cs,c]));if(ex){P.fb=true;G.sel=[...G.sel,ex.id];ok=true}}
+  if(!ok){const cs=G.sel.map(k=>by.get(k)),ex=o.map(k=>by.get(k)).find(c=>c&&!G.sel.includes(c.id)&&(G.smode==='n'?sameSet([...cs,c]):c.s===cs[0].s&&runOK([...cs,c])));if(ex){P.fb=true;G.sel=[...G.sel,ex.id];ok=true}}
   if(!ok){const n=G.sel.length;toast(n>=2||by.get(P.id).r===7?`${n}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`:'이어지는 카드가 더 없어요');return}}
  paintSel();toast(`${G.sel.length}장 선택`);try{navigator.vibrate&&SET.vib&&navigator.vibrate(15)}catch(e){}
  P.t=setTimeout(grow,300)}
@@ -791,6 +791,7 @@ function render(){const A=document.getElementById('app');
  if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div>`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
  if(G.over&&!G.tut&&!G.recd){G.recd=1;addRec()}
  if(G.over&&G.net&&NET&&!G.lvc){G.lvc=1;const aw=G.awp&&G.awp[0],np=G.sc[0]<=0;if(aw||np){const gid=G.gid;setTimeout(()=>{if(G&&G.gid===gid&&G.over)leaveNet(np?'포인트가 없어서 방에서 나왔어요':'자리비움 상태로 판이 끝나서 방에서 나왔어요')},aw?2000:9000)}}
+ if(G.phase==='tq'&&G.turn===0&&!G.over&&G.smode&&!G.tqClr){G.smode=null;G.tqClr=1}if(G.phase!=='tq')G.tqClr=0;
  const R0={};document.querySelectorAll('.rack [data-id]').forEach(c=>R0[c.dataset.id]=c.getBoundingClientRect());
  A.className='';syncOrd();placeTq();
  const me=G.turn,ph=G.phase,my=mine(),play=my&&ph==='play',w=G.win,n=G.n;
