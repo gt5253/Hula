@@ -317,7 +317,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.5';
+const APP_VER='v1218.6';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -879,15 +879,18 @@ function makeFB(){
   const hb=()=>{if(R.closed)return;R.hbn++;fetch(url('rooms/'+name+'/peers/'+me),{method:'PATCH',body:JSON.stringify({p:R.pres,h:R.hbn})}).catch(()=>{});
    const now=Date.now();Object.keys(R.pt).forEach(id=>{if(id!==me&&now-(R.seen[id]||0)>60000){fetch(url('rooms/'+name+'/peers/'+id),{method:'DELETE'}).catch(()=>{});delete R.pt[id]}});chk()};
   // 접속자 스트림
-  const es1=new EventSource(url('rooms/'+name+'/peers'));R.es1=es1;
+  R.l1=R.l2=Date.now();
   const onPt=(path,d,patch)=>{const before={};Object.keys(R.pt).forEach(id=>before[id]=R.pt[id]&&R.pt[id].h);
    if(patch)apatch(R.pt,path,d);else R.pt=aput(R.pt,path,d);
    Object.keys(R.pt).forEach(id=>{if(id!==me&&(!(id in before)||before[id]!==(R.pt[id]&&R.pt[id].h)))R.seen[id]=(id in before)?Date.now():Date.now()-8000});
    Object.keys(R.seen).forEach(id=>{if(!R.pt[id])delete R.seen[id]});chk()};
-  es1.addEventListener('put',e=>{try{const m=JSON.parse(e.data);onPt(m.path,m.data,false)}catch(_){}});
-  es1.addEventListener('patch',e=>{try{const m=JSON.parse(e.data);onPt(m.path,m.data,true)}catch(_){}});
+  const mk1=()=>{try{R.es1&&R.es1.close()}catch(_){}const es1=new EventSource(url('rooms/'+name+'/peers'));R.es1=es1;
+   es1.addEventListener('put',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,false)}catch(_){}});
+   es1.addEventListener('patch',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,true)}catch(_){}});
+   es1.addEventListener('keep-alive',()=>{R.l1=Date.now()})};mk1();
+  const poll1=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/peers'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};d[me]={p:R.pres,h:R.hbn};onPt('/',d,false)}).catch(()=>{})};
   // 메시지 스트림
-  const es2=new EventSource(url('rooms/'+name+'/msgs'));R.es2=es2;let first=true;
+  let first=true;
   R.done=new Set();R.old=null;
   const deliver=(key,v)=>{if(!v||typeof v!=='object'||R.done.has(key)||(R.old&&R.old.has(key)))return;R.done.add(key);if(R.done.size>400){const a=[...R.done].slice(-200);R.done=new Set(a)}
    if(window.FBD)FBD.rx++;let dd=v.d;try{if(typeof dd==='string')dd=JSON.parse(dd)}catch(_){return}
@@ -896,9 +899,11 @@ function makeFB(){
    if(m.path==='/'){if(first){first=false;R.old=new Set(Object.keys(m.data||{}));return}
     Object.keys(m.data||{}).forEach(k=>deliver(k,m.data[k]));return}
    const ks=m.path.split('/').filter(Boolean);if(ks.length===1)deliver(ks[0],m.data)}catch(_){}};
-  es2.addEventListener('put',onMs);es2.addEventListener('patch',onMs);
-  es2.onopen=()=>{if(window.FBD)FBD.s2='연결됨'};es2.onerror=()=>{if(window.FBD)FBD.s2='끊김'};
-  R.timer=setInterval(hb,4000);R.timer2=setInterval(chk,2000);
+  const mk2=()=>{try{R.es2&&R.es2.close()}catch(_){}const es2=new EventSource(url('rooms/'+name+'/msgs'));R.es2=es2;
+   es2.addEventListener('put',e=>{R.l2=Date.now();onMs(e)});es2.addEventListener('patch',e=>{R.l2=Date.now();onMs(e)});es2.addEventListener('keep-alive',()=>{R.l2=Date.now()});
+   es2.onopen=()=>{R.l2=Date.now();if(window.FBD)FBD.s2='연결됨'};es2.onerror=()=>{if(window.FBD)FBD.s2='끊김'}};mk2();
+  const poll2=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/msgs'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};if(first){first=false;R.old=new Set(Object.keys(d));return}Object.keys(d).forEach(k=>deliver(k,d[k]))}).catch(()=>{})};
+  R.timer=setInterval(hb,4000);R.timer2=setInterval(()=>{const n=Date.now();if(n-R.l1>45000){R.l1=n;mk1()}if(n-R.l2>45000){R.l2=n;mk2()}if(n-R.l2>6000)poll2();chk()},2000);R.timer3=setInterval(poll1,5000);
   R.pres=R.pres||{};setTimeout(hb,50);
   return R}
  function api(R){
@@ -912,7 +917,7 @@ function makeFB(){
     R.sig='';const s=sigOf2(R);R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}});
     return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'PUT',body:JSON.stringify({p:n,h:R.hbn})}).then(()=>{})},
    emit(topic,data){if(window.FBD)FBD.tx++;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
-   leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
+   leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);clearInterval(R.timer3);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
    join:null}}
  const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
  const sigOf2=R=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
