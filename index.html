@@ -148,7 +148,10 @@ button.seat{cursor:pointer}.seat .st{font-size:10px;color:var(--mu)}
 .pgr small{display:flex;align-items:center;gap:4px}.pgt{font-style:normal;font-size:10px;background:#c0392b;color:#fff;border-radius:6px;padding:1px 5px;font-weight:800}.btn.pgr[disabled]{opacity:.55}
 .rfb{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font-size:15px!important;padding:10px 18px!important;z-index:60;background:rgba(0,0,0,.75);color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;white-space:nowrap}
 .cmp .wti{font-size:16px}.cmp .wcd b{font-size:16px}.cmp .wt{gap:5px}
-.rack .card.insb{box-shadow:-5px 0 0 0 var(--gold),0 2px 6px rgba(0,0,0,.3)!important}.rack .card.insa{box-shadow:5px 0 0 0 var(--gold),0 2px 6px rgba(0,0,0,.3)!important}
+.rack .card{transition:margin .14s ease,opacity .14s}.rack .card.lift{opacity:.25}.rack .card.gapb{margin-left:var(--gw,40px)!important}.rack .card.gapa{margin-right:var(--gw,40px)!important}
+.ghost.gc{background:none;padding:0;box-shadow:none;display:flex;gap:3px;opacity:1;transform-origin:0 0}.ghost.gc .card{box-shadow:0 10px 22px rgba(0,0,0,.5),0 0 0 2px var(--gold);transform:scale(1.08);margin:0}
+@keyframes cpop{0%{transform:translateY(-16px) scale(1.12);box-shadow:0 0 0 3px var(--gold),0 10px 20px rgba(0,0,0,.4)}60%{transform:translateY(2px) scale(.98)}100%{transform:none;box-shadow:0 0 0 0 transparent}}.rack .card.pop{animation:cpop .55s ease-out}
+.flyc{box-shadow:0 12px 24px rgba(0,0,0,.45)!important}@keyframes land{0%{transform:scale(1.08)}50%{transform:scale(.96)}100%{transform:none}}.meld .card.land,#disc .card.land{animation:land .3s ease-out}
 .nm .pts{display:block;font-size:10px;line-height:1.1;color:var(--gold);font-weight:700;opacity:.95}
 .pw{width:7.5em!important;text-align:center;letter-spacing:.3em;font-size:18px!important}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -308,7 +311,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1217.7';
+const APP_VER='v1218.1';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -488,12 +491,12 @@ function chk(p){if(!G.hands[p].length)fin('out',p);else render()}
 function doDraw(p,f){let c;if(f)c=G.disc.pop();else{refill();c=G.deck.pop();if(!c&&G.disc.length)c=G.disc.pop()}
  if(!c){lg('뽑을 카드가 없어 스톱 처리');return fin('stop',p)}
  G.hands[p].push(c);G.phase='play';G.sel=[];G.msg='';lg(`${pn(p)} ${f?'버린 패 '+ct(c)+' 가져옴':'덱에서 뽑음'}`);render()}
-function doReg(p,cs,solo){if(p!==0&&!ANIM&&!(G.hu&&G.hu[p]))return flyTo(p,cs,'.tb .melds',()=>doReg0(p,cs,solo));doReg0(p,cs,solo)}
+function doReg(p,cs,solo){doReg0(p,cs,solo)}
 function doReg0(p,cs,solo){snd('reg');const h=G.hands[p];G.melds.push({o:p,cards:cs,seven:solo,tid:G.tid});cs.forEach(c=>h.splice(h.indexOf(c),1));
  if(G.phase==='tq'){G.phase='play';G.tq=null}lg(`${pn(p)} 등록 ${cs.map(ct).join(' ')}`);G.sel=[];G.msg='';chk(p)}
-function doAttN(p,i,cs){if(p!==0&&!ANIM&&!(G.hu&&G.hu[p]))return flyTo(p,cs,`.meld[data-mi="${i}"]`,()=>doAttN0(p,i,cs));doAttN0(p,i,cs)}
+function doAttN(p,i,cs){doAttN0(p,i,cs)}
 function doAttN0(p,i,cs){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,...cs];cs.forEach(c=>h.splice(h.indexOf(c),1));lg(`${pn(p)} 붙임 ${cs.map(ct).join(' ')} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
-function doAtt(p,i,c){if(p!==0&&!ANIM&&!(G.hu&&G.hu[p]))return flyTo(p,[c],`.meld[data-mi="${i}"]`,()=>doAtt0(p,i,c));doAtt0(p,i,c)}
+function doAtt(p,i,c){doAtt0(p,i,c)}
 function doAtt0(p,i,c){snd('reg');const h=G.hands[p],m=G.melds[i];m.cards=[...m.cards,c];h.splice(h.indexOf(c),1);lg(`${pn(p)} 붙임 ${ct(c)} → ${pn(m.o)}의 멜드`);G.sel=[];G.msg='';chk(p)}
 function doDis(p,c){snd('dis');if(p===0)G.tkc=null;(G.pd=G.pd||[])[p]=1;const h=G.hands[p];h.splice(h.indexOf(c),1);G.disc.push(c);G.sel=[];G.msg='';lg(`${pn(p)} 버림 ${ct(c)}`);
  if(!h.length)return fin('out',p);G.first=false;G.tid++;G.turn=(p+1)%G.n;G.phase='draw';if(G.war)openWin(p,c);render()}
@@ -509,6 +512,25 @@ function openWin(from,card){clearWin();G.win={from,card,t0:Date.now()};const can
 function sayTy(){try{if(SET.mute)return;const a=ac();if(!a)return;const t=a.currentTime+.02,d=.3,n=Math.ceil(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(400,t+d);const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7,t+d*.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(out(a));s.start(t);
  tone(a,t+.2,880,.14,'triangle',.4,1000);tone(a,t+.34,660,.25,'triangle',.4,560)}catch(e){}}
+/* 등록 효과: 새로 놓인 카드가 내 손(또는 놓은 사람) 쪽에서 날아와 자리에 내려앉음 */
+let PM=null;const FLY=new Set();
+function regFx(R0){try{const ids=new Set(G.melds.flatMap(m=>m.cards.map(c=>c.id)));
+ if(!PM||PM.g!==G.gid||G.over||G.tut&&!PM.s){PM={g:G.gid,s:ids};return}
+ const nw=[...ids].filter(i=>!PM.s.has(i));PM.s=ids;if(!nw.length||nw.length>8)return;
+ const sav=document.querySelector(`.av[data-p="${G.turn}"]`),rot=`rotate(${isPor()?90*ROT:0}deg)`;
+ nw.forEach((id,k)=>{const el=document.querySelector(`.meld [data-cid="${id}"]`);if(!el)return;const a=R0[id]||(sav&&sav.getBoundingClientRect());if(a)flyCard(el,a,id,`.meld [data-cid="${id}"]`,k*80)})}catch(e){}}
+function flyCard(el,a,id,sel,d){const b=el.getBoundingClientRect(),rot=`rotate(${isPor()?90*ROT:0}deg)`,g=el.cloneNode(true);g.removeAttribute('data-cid');g.removeAttribute('onclick');g.classList.remove('glow');g.classList.add('flyc');
+ Object.assign(g.style,{position:'fixed',left:(a.left+a.width/2)+'px',top:(a.top+a.height/2)+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',fontSize:getComputedStyle(el).fontSize,margin:'0',zIndex:'40',pointerEvents:'none',visibility:'visible',transform:`translate(-50%,-50%) ${rot} scale(1.2)`,transition:'none'});
+ FLY.add(id);el.style.visibility='hidden';document.body.appendChild(g);g.getBoundingClientRect();
+ setTimeout(()=>{g.style.transition='left .38s cubic-bezier(.2,.8,.3,1),top .38s cubic-bezier(.2,.8,.3,1),transform .38s';g.style.left=(b.left+b.width/2)+'px';g.style.top=(b.top+b.height/2)+'px';g.style.transform=`translate(-50%,-50%) ${rot} scale(1)`},d+16);
+ setTimeout(()=>{g.remove();FLY.delete(id);const e2=document.querySelector(sel);if(e2){e2.style.visibility='';e2.classList.add('land');setTimeout(()=>e2.classList.remove('land'),320)}},d+420)}
+/* 버리기 효과: 버린 카드가 내 손(또는 버린 사람) 쪽에서 버린 패 자리로 날아감 */
+let PDS=null;
+function disFx(R0){try{const top=G.disc[G.disc.length-1],n=G.disc.length,pt=PDS&&PDS.t;
+ if(!PDS||PDS.g!==G.gid){PDS={g:G.gid,n,top:top&&top.id,t:G.turn};return}
+ const nw=top&&n>PDS.n&&top.id!==PDS.top;PDS={g:G.gid,n,top:top&&top.id,t:G.turn};if(!nw||G.over)return;
+ const el=document.querySelector(`#disc [data-cid="${top.id}"]`);if(!el)return;const av=document.querySelector(`.av[data-p="${pt}"]`),a=R0[top.id]||(av&&av.getBoundingClientRect());if(!a)return;
+ flyCard(el,a,top.id,`#disc [data-cid="${top.id}"]`,0)}catch(e){}}
 function tyFx(p,card){sayTy();try{const src=document.getElementById('disc'),dst=p===0?document.querySelector('.rack'):document.querySelector(`.av[data-p="${p}"]`);if(!src||!dst)return;
  const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect(),g=document.createElement('div'),rot=`rotate(${isPor()?90*ROT:0}deg)`;
  g.className='ghost tg'+(card.s==1||card.s==2?' r':'');g.textContent=ct(card);g.style.transition='none';g.style.transform=`translate(-50%,-50%) ${rot} scale(1.3)`;
@@ -544,30 +566,41 @@ function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].m
   if(!ok){const n=G.sel.length;toast(n>=2||by.get(P.id).r===7?`${n}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`:'이어지는 카드가 더 없어요');return}}
  paintSel();toast(`${G.sel.length}장 선택`);try{navigator.vibrate&&SET.vib&&navigator.vibrate(15)}catch(e){}
  P.t=setTimeout(grow,300)}
-function pd(e,id){if(e.button>0||!G||G.over||P)return;
+function pd(e,id){if(e.button>0||!G||G.over)return;if(P)cleanup();
+ try{const t=e.target;if(t&&t.hasPointerCapture&&t.hasPointerCapture(e.pointerId))t.releasePointerCapture(e.pointerId)}catch(_){}
  P={id,x:e.clientX,y:e.clientY,drag:false,lp:false,mv:false,g:null,t:setTimeout(grow,300)};
  document.addEventListener('pointermove',pm);document.addEventListener('pointerup',pu);document.addEventListener('pointercancel',cleanup)}
 function pm(e){if(!P)return;if(!P.drag){if(P.mv||Math.hypot(e.clientX-P.x,e.clientY-P.y)<=10)return;
   clearTimeout(P.t);
   P.act=mine()&&(G.phase==='play'||G.phase==='tq');
   P.drag=true;if(!G.sel.includes(P.id))G.sel=[P.id];paintSel();
-  const g=document.createElement('div');g.className='ghost';g.textContent=chosen().map(ct).join(' ');document.body.appendChild(g);P.g=g;
+  const g=document.createElement('div');g.className='ghost gc';const ids=G.ord.filter(i=>G.sel.includes(i));
+  ids.forEach(i=>{const c=document.querySelector(`.rack [data-id="${i}"]`);if(!c)return;const k=c.cloneNode(true),cs=getComputedStyle(c);k.classList.remove('s','lift','gapb','gapa','pop');k.removeAttribute('data-id');
+   Object.assign(k.style,{width:c.offsetWidth+'px',height:c.offsetHeight+'px',fontSize:cs.fontSize,flex:'none',visibility:'visible'});g.appendChild(k);c.classList.add('lift')});
+  if(!g.children.length){g.className='ghost';g.textContent=chosen().map(ct).join(' ')}
+  const rk=document.querySelector('.rack'),f0=rk&&rk.querySelector('[data-id]');if(rk&&f0)rk.style.setProperty('--gw',(f0.offsetWidth*.9|0)+'px');
+  rcCalc();
+  document.body.appendChild(g);P.g=g;
   const t=document.querySelector('.tb');if(t&&P.act)t.classList.add('dz')}
- const g=P.g;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform=`translate(-50%,-50%) rotate(${isPor()?90*ROT:0}deg)`;
+ const g=P.g;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform=`rotate(${isPor()?90*ROT:0}deg) translate(-50%,-75%)`;
  rackMark(e)}
 /* 내 패 순서 바꾸기: 패 박스 안에서 끌어다 놓으면 그 자리로 옮김 */
+function rcCalc(){if(!P)return;const rk=document.querySelector('.rack');P.rc=rk?[...rk.querySelectorAll('[data-id]')].filter(c=>!G.sel.includes(+c.dataset.id)).map(c=>{const b=c.getBoundingClientRect();return{c,x:b.left+b.width/2,y:b.top+b.height/2}}):[]}
 function rackIns(e){const r=document.querySelector('.rack');if(!r)return null;const el=document.elementFromPoint(e.clientX,e.clientY);if(!el||!el.closest('.rack'))return null;
- const cs=[...r.querySelectorAll('[data-id]')].filter(c=>!G.sel.includes(+c.dataset.id));if(!cs.length)return{i:0,el:null};
- const ce=c=>{const b=c.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]},a=ce(cs[0]),z=cs.length>1?ce(cs[cs.length-1]):[a[0]+1,a[1]],
+ const rc=P&&P.rc?P.rc:[...r.querySelectorAll('[data-id]')].filter(c=>!G.sel.includes(+c.dataset.id)).map(c=>{const b=c.getBoundingClientRect();return{c,x:b.left+b.width/2,y:b.top+b.height/2}});
+ const cs=rc.map(o=>o.c);if(!cs.length)return{i:0,el:null};const cm=new Map(rc.map(o=>[o.c,[o.x,o.y]]));
+ const ce=c=>cm.get(c),a=ce(cs[0]),z=cs.length>1?ce(cs[cs.length-1]):[a[0]+1,a[1]],
   dx=z[0]-a[0],dy=z[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,pr=q=>(q[0]-a[0])*ux+(q[1]-a[1])*uy,pp=pr([e.clientX,e.clientY]);
  let i=cs.findIndex(c=>pr(ce(c))>pp);if(i<0)i=cs.length;return{i,el:cs[i]||null,last:i>=cs.length?cs[cs.length-1]:null}}
-function rackMark(e){document.querySelectorAll('.insb,.insa').forEach(x=>x.classList.remove('insb','insa'));const k=rackIns(e);if(!k)return;if(k.el)k.el.classList.add('insb');else if(k.last)k.last.classList.add('insa')}
-function reorder(i){syncOrd();const mv=G.ord.filter(x=>G.sel.includes(x)),rest=G.ord.filter(x=>!G.sel.includes(x));i=Math.max(0,Math.min(rest.length,i));G.ord=[...rest.slice(0,i),...mv,...rest.slice(i)];G.msg='';render()}
+function rackMark(e){const k=rackIns(e),want=k?(k.el||k.last):null,cls=k?(k.el?'gapb':'gapa'):'';
+ document.querySelectorAll('.gapb,.gapa').forEach(x=>{if(x!==want||!x.classList.contains(cls))x.classList.remove('gapb','gapa')});if(want)want.classList.add(cls)}
+function reorder(i){syncOrd();const mv=G.ord.filter(x=>G.sel.includes(x)),rest=G.ord.filter(x=>!G.sel.includes(x));i=Math.max(0,Math.min(rest.length,i));G.ord=[...rest.slice(0,i),...mv,...rest.slice(i)];G.msg='';render();
+ requestAnimationFrame(()=>mv.forEach(id=>{const c=document.querySelector(`.rack [data-id="${id}"]`);if(c){c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),650)}}));try{navigator.vibrate&&SET.vib&&navigator.vibrate(12)}catch(e){}}
 function pu(e){const p=P;cleanup();if(!p)return;
  if(p.drag){const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;if(el.closest('.rack')){const k=rackIns(e);if(k)reorder(k.i);return}if(!p.act)return;const m=el.closest('.meld[data-mi]');
   if(m&&G.phase==='play')att(+m.dataset.mi);else if(el.closest('#disc'))dis();else if(el.closest('.tb'))reg()}
  else if(!p.lp&&!p.mv)pick(p.id)}
-function cleanup(){if(!P)return;clearTimeout(P.t);if(P.g)P.g.remove();document.querySelectorAll('.dz').forEach(x=>x.classList.remove('dz'));document.querySelectorAll('.insb,.insa').forEach(x=>x.classList.remove('insb','insa'));
+function cleanup(){if(!P)return;clearTimeout(P.t);if(P.g)P.g.remove();document.querySelectorAll('.dz').forEach(x=>x.classList.remove('dz'));document.querySelectorAll('.gapb,.gapa,.rack .lift').forEach(x=>x.classList.remove('gapb','gapa','lift'));
  document.removeEventListener('pointermove',pm);document.removeEventListener('pointerup',pu);document.removeEventListener('pointercancel',cleanup);P=null}
 /* ---------- 가로 화면 고정 (세로면 회전) ---------- */
 function fit(){const A=document.getElementById('app'),por=isPor(),st=A.style;
@@ -758,12 +791,13 @@ function render(){const A=document.getElementById('app');
  if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div>`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
  if(G.over&&!G.tut&&!G.recd){G.recd=1;addRec()}
  if(G.over&&G.net&&NET&&!G.lvc){G.lvc=1;const aw=G.awp&&G.awp[0],np=G.sc[0]<=0;if(aw||np){const gid=G.gid;setTimeout(()=>{if(G&&G.gid===gid&&G.over)leaveNet(np?'포인트가 없어서 방에서 나왔어요':'자리비움 상태로 판이 끝나서 방에서 나왔어요')},aw?2000:9000)}}
+ const R0={};document.querySelectorAll('.rack [data-id]').forEach(c=>R0[c.dataset.id]=c.getBoundingClientRect());
  A.className='';syncOrd();placeTq();
  const me=G.turn,ph=G.phase,my=mine(),play=my&&ph==='play',w=G.win,n=G.n;
  const by={};for(let p=1;p<n;p++)by[seat(n,p)]=p;
  A.style.gridTemplateColumns='';
  const top=G.disc[G.disc.length-1];
- const ms=G.melds.length?G.melds.map((m,i)=>`<div class="meld${play?' tg':''}" data-mi="${i}"${play?` onclick="att(${i})"`:''}>${runSort(m.cards).map(c=>cd(c,0,'sm')).join('')}</div>`).join(''):'';
+ const ms=G.melds.length?G.melds.map((m,i)=>`<div class="meld${play?' tg':''}" data-mi="${i}"${play?` onclick="att(${i})"`:''}>${runSort(m.cards).map(c=>cd(c,0,'sm').replace('<span ',`<span data-cid="${c.id}"${FLY.has(c.id)?' style="visibility:hidden"':''} `)).join('')}</div>`).join(''):'';
  const by0=new Map(G.hands[0].map(c=>[c.id,c]));
  let gmap=new Map();try{handGroups(G.hands[0]).forEach((g,k)=>g.forEach(c=>gmap.set(c.id,k)))}catch(e){}
  let hd='',cur=-2,buf='';const flush=()=>{if(buf)hd+=cur>=0?`<div class="gp">${buf}</div>`:buf;buf=''};
@@ -787,10 +821,10 @@ function render(){const A=document.getElementById('app');
  const ov=hfx||awv||(G.over&&!G.cl?`<div class="ov"><div class="panel"><div>${G.over.hula?'<span class="hbadge">훌라!</span> ':''}<b>${G.over.t.replace(/^훌라!\s*/,'')}</b></div>${G.tut?`<div style="font-size:13px;line-height:1.5">${tl(TFINX())}</div>`:''}${G.over.sc.map((v,p)=>{const pe=G.over.pen[p];return `<div class="rs"><div class="rn ${pe>0?'win':pe<0?'bad':'zero'}">${pe>0?'+'+pe:pe<0?'-'+(-pe):'0'}</div><div class="rb"><b>${pn(p)}</b> <small>보유 ${G.sc[p]}점</small><div>${srt(G.hands[p]).map(c=>cd(c,0,'sm')).join('')||'(없음)'}</div></div><div class="rx">${G.over.ex?G.over.ex[p]:''}</div></div>`}).join('')}<div class="row">${G.tut?(TUTG&&TUTG.ls==='stop'?'<button class="btn go" onclick="tutEnd(false);startTut()">연습 1 · 기본 한 판</button>':'<button class="btn go" onclick="tutEnd(false);startTut2()">연습 2 · 스톱 배우기</button>')+'<button class="btn" onclick="tutEnd(true)">싱글플레이 시작</button>':`<button class="btn go" onclick="closeSb()">닫기 (<span id="cdn">${Math.max(0,10-Math.floor((Date.now()-(G.ot||Date.now()))/1000))}</span>)</button>`}<button class="btn" onclick="${G.tut?'tutEnd(false)':'leave()'}">나가기</button></div></div></div>`:'');
  A.innerHTML=`${G.over&&(G.rf||G.rfs)?`<div class="rfb">빈자리를 채우는 중 · ${G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):G.rfs}초 뒤 다음 판을 시작해요</div>`:''}${by.t?`<div class="pt">${av(by.t)}</div>`:''}${by.l?`<div class="pl">${av(by.l)}</div>`:''}${by.r?`<div class="pr">${av(by.r)}</div>`:''}
  <div class="tb${G.over&&!G.tut?' fin':''}"><button class="btn mbtn" onclick="G.quit=true;render()">☰</button><div class="hd">${G.tut?tutBubble():`<span id="tmsg">${G.over&&G.cl&&NET?`다른 사람을 기다려요 (${rdCnt()}/${G.hu.filter(Boolean).length})`:(G.msg||'')}</span>`}</div>${tyb}${(!G.over&&!G.tut&&Date.now()>=DEALT0+DTOT&&Date.now()<dealEnd)?`<div class="gcd"><span>패 정리 시간</span><b id="gnum">${Math.max(1,Math.ceil((dealEnd-Date.now())/1000))}</b></div>`:''}${resB}
-  <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':''}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':''):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
+  <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':''}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':'').replace(/^<(span|button) /,`<$1 data-cid="${top.id}"${FLY.has(top.id)?' style="visibility:hidden"':''} `):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
  <div class="bt"><div class="me">${av(0)}</div><div class="tools"><button class="btn" onclick="sortHand('s')">무늬순</button><button class="btn" onclick="sortHand('n')">숫자순</button><button class="btn${selAll?' on':''}" onclick="togglePin()">${selAll?'고정 해제':'고정'}</button></div>
   <div class="rack${my?' turn':''}${my&&ph==='draw'&&!G.over&&!pend&&(!w||canSk0)?' dr':''}">${G.over?'':hd}</div><div class="acts">${ab}</div></div>${ov}${G.quit?`<div class="ov"><div class="panel"><div><b>게임을 그만할까요?</b></div><div class="mu">진행 중인 판은 저장되지 않아요.</div><div class="mu" style="margin-top:4px">배경</div>${bgPick()}<div class="mu" style="margin-top:4px">화면 스타일</div>${uiPick()}<div class="row"><button class="btn go" onclick="G.quit=false;render()">계속하기</button>${!G.tut&&!G.over?'<button class="btn" onclick="goAway()">💤 자리비움</button>':''}<button class="btn warn" onclick="leave()">그만하기</button></div></div></div>`:''}`;
- fit();fitMelds();chatUI();turnSound();auto();if(NET&&NET.host)bcast();if(TUTG)tutPost();if(G&&Date.now()<dealEnd){if(!G.dealt)dealFx();dealPost();clearTimeout(DR);DR=setTimeout(()=>{if(G)render()},(Date.now()<DEALT0+DTOT?DEALT0+DTOT:dealEnd)-Date.now()+40)}}
+ fit();fitMelds();regFx(R0);disFx(R0);if(P&&P.drag){document.querySelectorAll('.rack [data-id]').forEach(c=>{if(G.sel.includes(+c.dataset.id))c.classList.add('lift')});rcCalc()}chatUI();turnSound();auto();if(NET&&NET.host)bcast();if(TUTG)tutPost();if(G&&Date.now()<dealEnd){if(!G.dealt)dealFx();dealPost();clearTimeout(DR);DR=setTimeout(()=>{if(G)render()},(Date.now()<DEALT0+DTOT?DEALT0+DTOT:dealEnd)-Date.now()+40)}}
 
 
 /* ---------- 이모티콘 · 빠른 말 ---------- */
