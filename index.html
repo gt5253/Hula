@@ -118,9 +118,14 @@ small,.mu{color:var(--mu)}
 .pets{display:flex;gap:8px;justify-content:center}.pets .pv{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2px solid #6f93d9}
 .menu{display:flex;flex-direction:column;gap:12px;min-width:220px}
 .btn.lg{font-size:18px;padding:14px 20px}
-.chip{position:absolute;top:0;right:0;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:20px;padding:4px 12px 4px 4px;font-weight:700;font-size:13px}
-.chip .pv{width:30px;height:30px;border-radius:50%;overflow:hidden}
-.gear{position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--gold);font-size:26px;line-height:42px;padding:0;text-align:center;z-index:2}
+.chip{position:absolute;top:0;right:0;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.1);border-radius:30px;padding:5px 16px 5px 5px;font-weight:700;font-size:16px;cursor:pointer}
+.chip .cn{display:flex;flex-direction:column;line-height:1.15;text-align:left}.chip .cn small{color:var(--gold);font-size:13px;font-weight:800}
+.tutb{position:absolute;left:0;bottom:0;border:2px solid var(--gold);background:rgba(0,0,0,.25);color:var(--gold);border-radius:14px;padding:9px 16px;font-size:15px;font-weight:800;z-index:2}
+.verIn{position:absolute;right:6px;bottom:4px;font:700 11px/1 system-ui,sans-serif;letter-spacing:.5px;color:#fff;opacity:.55;pointer-events:none;z-index:50;user-select:none}.verIn.big{font-size:14px;opacity:.75;right:12px;bottom:8px}
+.verIn.g{top:50%;bottom:auto;right:1px;transform:translateY(-50%);writing-mode:vertical-rl;font-size:10px;opacity:.45}#app{position:relative}
+.scr.big{font-size:15px}.scr.big h2{font-size:24px}.scr.big h3{font-size:17px}.scr.big label{font-size:14px}.scr.big .btn{font-size:15px;padding:9px 12px}.scr.big .in{font-size:17px}.scr.big .sgrid{gap:16px}.scr.big .sgrid section{padding:8px 16px 14px}.scr.big .pk{font-size:12px}.scr.big .stat b{font-size:24px}.scr.big .stat small{font-size:13px}
+.chip .pv{width:42px;height:42px;border-radius:50%;overflow:hidden}
+.gear{position:absolute;top:0;left:0;width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--gold);font-size:34px;line-height:54px;padding:0;text-align:center;z-index:2}
 .menu .mi{display:flex;flex-direction:column;gap:2px}.menu .mi small{text-align:center;font-size:11px;line-height:1.2}
 .pst{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.pst .pv{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none}.pst b{font-size:15px}.pst .wr{font-size:38px;font-weight:800;color:var(--gold);line-height:1}.pst .wr small{font-size:16px;color:var(--gold)}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.stat>div{background:rgba(255,255,255,.08);border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column}.stat b{font-size:20px}.stat small{font-size:11px}
@@ -291,7 +296,8 @@ let G=null,cfg={ai:3,war:true,mn:2,sz:4,lsz:0},T=0,WT1=0,WT2=0,SCR='home';
 let LMD='war',LCODE='',SMD='war',SPW='',SJN='',RST=0;
 let REC={g:0,w:0,sg:0,sw:0,mg:0,mw:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('hula.rec')||'{}'))}catch(e){}
 const saveRec=()=>{try{localStorage.setItem('hula.rec',JSON.stringify(REC))}catch(e){}};
-function addRec(){const w=/· 승자$/.test(String((G.over.ex||[])[0]||''));REC.g++;if(w)REC.w++;if(G.net){REC.mg++;if(w)REC.mw++}else{REC.sg++;if(w)REC.sw++}saveRec()}
+const myPts=()=>{const v=+localStorage.getItem('hula.pts');return isFinite(v)&&localStorage.getItem('hula.pts')!==null?v:1000};
+function addRec(){try{if(G&&G.sc&&G.sc[0]!=null)localStorage.setItem('hula.pts',String(Math.max(0,G.sc[0]|0)))}catch(e){}const w=/· 승자$/.test(String((G.over.ex||[])[0]||''));REC.g++;if(w)REC.w++;if(G.net){REC.mg++;if(w)REC.mw++}else{REC.sg++;if(w)REC.sw++}saveRec()}
 function resetRec(){if(!RST){RST=1;render();setTimeout(()=>{RST=0;if(SCR==='profile'&&!G)render()},3000);return}RST=0;REC={g:0,w:0,sg:0,sw:0,mg:0,mw:0};saveRec();render()}
 const MS=()=>['home','lobby','secret'].includes(SCR);
 const DEF={name:'나',animal:'bear',vol:.7,mute:false,vib:true,limit:30,spd:1,sort:'s',pid:'',bg:0,bgv:1,ui:3};
@@ -311,7 +317,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.4';
+const APP_VER='v1218.5';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -336,7 +342,7 @@ const I18N=(()=>{
  function apply(){document.documentElement.lang=SET.lang;document.title=SET.lang==='ko'?'이지 고 훌라':tl('이지 고 훌라');start();if(SET.lang!=='ko'&&document.body)walk(document.body)}
  return{tl,apply,start}})();
 const tl=I18N.tl;I18N.apply();
-{const v=document.createElement('div');v.className='verTag';v.textContent=APP_VER;document.body.appendChild(v)}
+
 
 const LIM0=()=>(G&&G.tut)?0:30,LIM=()=>LIM0()||30;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -751,7 +757,7 @@ function menuHTML(){
   <div class="row">모드 <button class="btn${!cfg.war?' on':''}" onclick="cfg.war=false;render()">일반훌라</button><button class="btn${cfg.war?' on':''}" onclick="cfg.war=true;render()">전투훌라</button></div>
   <div class="row"><button class="btn go lg" onclick="init(cfg.ai+1,cfg.war)">게임 시작</button></div></div>`;
  if(SCR==='lobby'||SCR==='secret'||NET)return multiHTML();
- if(SCR==='profile'){const r=REC,wr=n=>n.g?Math.round(n.w/n.g*100):0;return `<div class="scr">${BACK('home')}<h2>프로필</h2><div class="sgrid">
+ if(SCR==='profile'){const r=REC,wr=n=>n.g?Math.round(n.w/n.g*100):0;return `<div class="scr big">${BACK('home')}<h2>프로필</h2><div class="sgrid">
   <section><h3>프로필</h3><label>이름</label><input class="in" id="pnm" maxlength="8" value="${esc(SET.name)}" oninput="setName(this.value)"><label>캐릭터</label>
    <div class="pick">${Object.keys(ANI).map(k=>`<button class="pk${SET.animal===k?' on':''}" onclick="setAnimal('${k}')"><div class="pv">${aSVG(k)}</div><small>${ANI[k].n}</small></button>`).join('')}</div></section>
   <section><h3>통산 전적</h3><div class="pst"><div class="pv">${aSVG(SET.animal)}</div><div><b>${esc(pn(0))}</b><div class="wr">${wr(r)}<small>%</small></div><small>승률</small></div></div>
@@ -759,7 +765,7 @@ function menuHTML(){
    <div class="stat sm"><div><small>싱글</small><b>${r.sw}승 ${r.sg-r.sw}패</b><small>승률 ${wr({g:r.sg,w:r.sw})}%</small></div><div><small>멀티</small><b>${r.mw}승 ${r.mg-r.mw}패</b><small>승률 ${wr({g:r.mg,w:r.mw})}%</small></div></div>
    <div class="row"><button class="btn warn" onclick="resetRec()">${RST?'한 번 더 누르면 전적이 지워져요':'전적 초기화'}</button></div></section></div></div>`}
  if(SCR==='tut')return tutHTML();
- if(SCR==='rules')return `<div class="scr">${BACK('settings')}<h2>게임 규칙</h2><ul class="rules">
+ if(SCR==='rules')return `<div class="scr big">${BACK('tut')}<h2>게임 규칙</h2><ul class="rules">
   <li>2~4명이 7장씩 받고, 시작하는 사람은 8장으로 뽑기 없이 시작해요.</li>
   <li>차례: 덱이나 버린 패에서 1장 뽑기 → 등록·붙이기 → 1장 버리기.</li>
   <li>등록: 같은 숫자 3장 이상, 또는 같은 무늬 연속 3장 이상. 7은 한 장만으로도, 같은 무늬의 6 또는 8과 함께 2장으로도 등록할 수 있어요.</li>
@@ -769,15 +775,15 @@ function menuHTML(){
   <li>점수: A=1, 2~10은 숫자, J=11·Q=12·K=13. K-A-2처럼 이어지는 런도 돼요. 무등록은 2배, 내 차례가 한 번이라도 지났는데 손에 남은 7은 2배예요.</li>
   <li>훌라: 한 번에 손을 모두 털면 점수가 2배예요.</li>
   <li>조작: 카드를 탭하면 선택, 길게 누르면 이어지는 카드가 0.3초마다 추가로 선택돼요. 가운데로 끌어다 놓으면 등록돼요.</li></ul></div>`;
- if(SCR==='settings')return `<div class="scr">${BACK('home')}<h2>설정</h2><div class="sgrid">
+ if(SCR==='settings')return `<div class="scr big">${BACK('home')}<h2>설정</h2><div class="sgrid">
   <section><h3>소리</h3><label>게임 소리 <b id="vv">${Math.round(SET.vol*100)}</b></label><input type="range" min="0" max="100" value="${Math.round(SET.vol*100)}" oninput="setVol(this.value)" onchange="snd('reg')">
    <div class="row"><button class="btn${SET.mute?' on':''}" onclick="tg('mute')">음소거</button><button class="btn${SET.vib?' on':''}" onclick="tg('vib')">진동</button></div>
    <h3>배경</h3>${bgPick()}<h3>화면 스타일</h3>${uiPick()}</section>
   <section><h3>게임</h3>
    <label>AI 속도</label><div class="row">${chips('spd',[['느리게',1.5],['보통',1],['빠르게',.6]])}</div>
    <label>시작할 때 패 정렬</label><div class="row">${chips('sort',[['무늬순','s'],['숫자순','n']])}</div>
-   <h3>언어</h3><div class="row">${LANGS.map(([k,n])=>`<button class="btn${SET.lang===k?' on':''}" onclick="setOpt('lang','${k}')">${n}</button>`).join('')}</div><h3>정보</h3><div class="row"><button class="btn" onclick="go('tut')">튜토리얼</button><button class="btn" onclick="go('rules')">게임 규칙</button><button class="btn warn" onclick="resetSet()">설정 초기화</button></div><small class="mu">훌라 프로토타입 v0.1</small></section></div></div>`;
- return `<div class="scr home"><button class="gear" onclick="go('settings')" title="설정" aria-label="설정">⚙</button><div class="chip" onclick="go('profile')"><div class="pv">${aSVG(SET.animal)}</div>${pn(0)}</div>
+   <h3>언어</h3><div class="row">${LANGS.map(([k,n])=>`<button class="btn${SET.lang===k?' on':''}" onclick="setOpt('lang','${k}')">${n}</button>`).join('')}</div><h3>정보</h3><div class="row"><button class="btn" onclick="go('tut')">📖 튜토리얼 · 규칙</button><button class="btn warn" onclick="resetSet()">설정 초기화</button></div><small class="mu">훌라 프로토타입 v0.1</small></section></div></div>`;
+ return `<div class="scr home"><button class="gear" onclick="go('settings')" title="설정" aria-label="설정">⚙</button><div class="chip" onclick="go('profile')"><div class="pv">${aSVG(SET.animal)}</div><div class="cn">${pn(0)}<small>${myPts().toLocaleString()}P</small></div></div><button class="tutb" onclick="go('tut')">📖 튜토리얼 · 규칙</button>
   <div class="logo"><div class="fan"><i style="--r:-24deg;--x:-46px"><b>7</b>♣</i><i style="--r:-8deg;--x:-16px"><b>K</b><u>♥</u></i><i style="--r:8deg;--x:16px"><b>Q</b>♠</i><i style="--r:24deg;--x:46px"><b>A</b><u>♦</u></i></div><h1 class="sc"><span class="l1">이지-고</span><span class="l2">훌라</span></h1><p class="mu">쉽게 배우고, 함께 즐기는 카드게임</p></div>
   <div class="menu"><button class="btn go lg" onclick="go('single')">싱글플레이</button><div class="mi"><small>${mdCnt('war')}명 참여 중</small><button class="btn lg" onclick="goL('war')">전투훌라</button></div><div class="mi"><small>${mdCnt('norm')}명 참여 중</small><button class="btn lg" onclick="goL('norm')">일반훌라</button></div><button class="btn lg" onclick="go('secret')">🔒 비밀훌라</button></div></div>`}
 function placeTq(){if(!G||G.phase!=='tq'||G.turn!==0||!G.tq)return;const key=G.tq.id+':'+G.tid;if(G.tqP===key)return;G.tqP=key;
@@ -788,7 +794,7 @@ function placeTq(){if(!G||G.phase!=='tq'||G.turn!==0||!G.tq)return;const key=G.t
  let at;if(low.length)at=o.indexOf(low[low.length-1])+1;else at=o.indexOf(pr[0]);
  o.splice(at,0,t.id);G.ord=o}
 function render(){const A=document.getElementById('app');
- if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div>`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
+ if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div><div class="verIn${SCR==='home'?' big':''}">${APP_VER}</div>`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
  if(G.over&&!G.tut&&!G.recd){G.recd=1;addRec()}
  if(G.over&&G.net&&NET&&!G.lvc){G.lvc=1;const aw=G.awp&&G.awp[0],np=G.sc[0]<=0;if(aw||np){const gid=G.gid;setTimeout(()=>{if(G&&G.gid===gid&&G.over)leaveNet(np?'포인트가 없어서 방에서 나왔어요':'자리비움 상태로 판이 끝나서 방에서 나왔어요')},aw?2000:9000)}}
  if(G.phase==='tq'&&G.turn===0&&!G.over&&G.smode&&!G.tqClr){G.smode=null;G.tqClr=1}if(G.phase!=='tq')G.tqClr=0;
@@ -820,7 +826,7 @@ function render(){const A=document.getElementById('app');
  const resB=false?`<div class="res"><div class="rt">${G.over.t}</div>${G.over.sc.map((v,p)=>`<div class="rr"><b>${pn(p)}</b><span class="rc">${srt(G.hands[p]).map(c=>cd(c,0,'sm')).join('')||'(없음)'}</span><span class="rx">${G.over.ex?G.over.ex[p]:''}</span></div>`).join('')}<div class="rbt"><button class="btn go" onclick="nextGame()">다음 판${NET?` (${rdCnt()}/${G.hu.filter(Boolean).length})`:''}</button><button class="btn" onclick="leave()">처음으로</button></div></div>`:'';
  const hfx=(G.over&&G.over.hula&&!G.tut&&Date.now()-(G.ot||0)<2000)?`<div class="hfx"><b>훌라!</b></div>`:'';
  const ov=hfx||awv||(G.over&&!G.cl?`<div class="ov"><div class="panel"><div>${G.over.hula?'<span class="hbadge">훌라!</span> ':''}<b>${G.over.t.replace(/^훌라!\s*/,'')}</b></div>${G.tut?`<div style="font-size:13px;line-height:1.5">${tl(TFINX())}</div>`:''}${G.over.sc.map((v,p)=>{const pe=G.over.pen[p];return `<div class="rs"><div class="rn ${pe>0?'win':pe<0?'bad':'zero'}">${pe>0?'+'+pe:pe<0?'-'+(-pe):'0'}</div><div class="rb"><b>${pn(p)}</b> <small>보유 ${G.sc[p]}점</small><div>${srt(G.hands[p]).map(c=>cd(c,0,'sm')).join('')||'(없음)'}</div></div><div class="rx">${G.over.ex?G.over.ex[p]:''}</div></div>`}).join('')}<div class="row">${G.tut?(TUTG&&TUTG.ls==='stop'?'<button class="btn go" onclick="tutEnd(false);startTut()">연습 1 · 기본 한 판</button>':'<button class="btn go" onclick="tutEnd(false);startTut2()">연습 2 · 스톱 배우기</button>')+'<button class="btn" onclick="tutEnd(true)">싱글플레이 시작</button>':`<button class="btn go" onclick="closeSb()">닫기 (<span id="cdn">${Math.max(0,10-Math.floor((Date.now()-(G.ot||Date.now()))/1000))}</span>)</button>`}<button class="btn" onclick="${G.tut?'tutEnd(false)':'leave()'}">나가기</button></div></div></div>`:'');
- A.innerHTML=`${G.over&&(G.rf||G.rfs)?`<div class="rfb">빈자리를 채우는 중 · ${G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):G.rfs}초 뒤 다음 판을 시작해요</div>`:''}${by.t?`<div class="pt">${av(by.t)}</div>`:''}${by.l?`<div class="pl">${av(by.l)}</div>`:''}${by.r?`<div class="pr">${av(by.r)}</div>`:''}
+ A.innerHTML=`<div class="verIn g">${APP_VER}</div>${G.over&&(G.rf||G.rfs)?`<div class="rfb">빈자리를 채우는 중 · ${G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):G.rfs}초 뒤 다음 판을 시작해요</div>`:''}${by.t?`<div class="pt">${av(by.t)}</div>`:''}${by.l?`<div class="pl">${av(by.l)}</div>`:''}${by.r?`<div class="pr">${av(by.r)}</div>`:''}
  <div class="tb${G.over&&!G.tut?' fin':''}"><button class="btn mbtn" onclick="G.quit=true;render()">☰</button><div class="hd">${G.tut?tutBubble():`<span id="tmsg">${G.over&&G.cl&&NET?`다른 사람을 기다려요 (${rdCnt()}/${G.hu.filter(Boolean).length})`:(G.msg||'')}</span>`}</div>${tyb}${(!G.over&&!G.tut&&Date.now()>=DEALT0+DTOT&&Date.now()<dealEnd)?`<div class="gcd"><span>패 정리 시간</span><b id="gnum">${Math.max(1,Math.ceil((dealEnd-Date.now())/1000))}</b></div>`:''}${resB}
   <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':''}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':'').replace(/^<(span|button) /,`<$1 data-cid="${top.id}"${FLY.has(top.id)?' style="visibility:hidden"':''} `):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
  <div class="bt"><div class="me">${av(0)}</div><div class="tools"><button class="btn" onclick="sortHand('s')">무늬순</button><button class="btn" onclick="sortHand('n')">숫자순</button><button class="btn${selAll?' on':''}" onclick="togglePin()">${selAll?'고정 해제':'고정'}</button></div>
@@ -1162,12 +1168,12 @@ const TUTS=[
  {t:'친구와 함께',b:['<b>전투훌라·일반훌라</b>에서 인원을 고르고 <b>참여하기</b>를 누르면 빈자리 있는 방에 들어가요. 없으면 내가 방장이 돼요.','<b>방 만들기</b>를 누르면 방장이 돼요. 위의 칸 3개를 눌러 <b>✕(막기) · 참여자 · AI</b>로 정해요.','<b>🔒 비밀훌라</b>는 숫자 5자리 비밀번호를 아는 친구만 들어와요.','참여자 칸이 <b>다 차고 모두 준비</b>를 누르면 시작해요. 게임 중인 방도 빈자리가 있으면 들어가서 다음 판부터 같이 해요.'],d:()=>`<b style="font-size:20px;letter-spacing:.15em">🔒 1 2 3 4 5</b>`}
 ];
 function tutHTML(){if(TUT<0)return tutIntro();const n=TUTS.length,p=TUTS[TUT];
- return `<div class="scr">${BACK('settings')}<h2>튜토리얼 ${TUT+1}/${n}</h2>
+ return `<div class="scr">${BACK('home')}<h2>튜토리얼 ${TUT+1}/${n}</h2>
   <div class="tut"><h3>${tl(p.t)}</h3><div class="tdemo">${p.d()}</div><ul class="rules">${p.b.map(x=>`<li>${tl(x)}</li>`).join('')}</ul></div>
   <div class="row"><button class="btn" onclick="TUT--;render()"${TUT?'':' disabled'}>← 이전</button>${TUT<n-1?`<button class="btn go" onclick="TUT++;render()">다음 →</button>`:`<button class="btn go" onclick="go('tut');TUT=-1;render()">처음으로</button>`}</div></div>`}
 
-const tutIntro=()=>`<div class="scr">${BACK('settings')}<h2>튜토리얼</h2><div class="tut"><p class="mu">AI 두 명(토리·콩이)과 셋이서 직접 해보면서 규칙을 하나씩 배워요. 연습 1은 카드 정리·등록·붙이기·땡큐(약 2~3분), 연습 2는 스톱(약 30초)이에요.</p>
- <div class="row"><button class="btn go lg" onclick="startTut()">연습 1 · 기본 한 판</button><button class="btn lg" onclick="startTut2()">연습 2 · 스톱</button></div>
+const tutIntro=()=>`<div class="scr big">${BACK('home')}<h2>튜토리얼 · 규칙</h2><div class="tut"><p class="mu">AI 두 명(토리·콩이)과 셋이서 직접 해보면서 규칙을 하나씩 배워요. 연습 1은 카드 정리·등록·붙이기·땡큐(약 2~3분), 연습 2는 스톱(약 30초)이에요.</p>
+ <div class="row"><button class="btn go lg" onclick="startTut()">연습 1 · 기본 한 판</button><button class="btn lg" onclick="startTut2()">연습 2 · 스톱</button><button class="btn lg" onclick="go('rules')">전체 규칙 보기</button></div>
  <div class="row"><button class="btn" onclick="TUT=0;render()">규칙 요약 보기</button></div></div></div>`;
 const same=(a,b)=>JSON.stringify([...a].sort((x,y)=>x-y))===JSON.stringify(b);
 const TS=[
@@ -1204,7 +1210,7 @@ function startTut2(){const mk=a=>a.map(id=>({id,s:id/13|0,r:id%13+1}));
  TUTG={i:0,ai:0,pend:0,ls:'stop'};init(3,true);
  Object.assign(G,{tut:1,hands:[mk(me),mk(ai),mk(ai2)],deck:mk(rest),disc:[],melds:[{o:0,cards:mk([6]),seven:true,tid:0}],turn:0,phase:'draw',first:false,tid:4,tt:-1,win:null,sel:[],pin:new Set(),av:['bear','rabbit','cat'],nm:[null,'토리','콩이'],sc:[1000,1000,1000],over:null,pd:[true,true,true]});dealEnd=0;
  G.ord=[...G.hands[0]].sort((a,b)=>a.r-b.r).map(c=>c.id);render()}
-function tutEnd(play){clearWin();clearTimeout(T);TUTG=null;G=null;SCR=play?'single':'settings';render()}
+function tutEnd(play){clearWin();clearTimeout(T);TUTG=null;G=null;SCR=play?'single':'tut';render()}
 function tutNext(){if(TUTG&&TSX()[TUTG.i]&&TSX()[TUTG.i].nx){TUTG.i++;render()}}
 function tutOK(a,d){if(!TUTG||!G||G.over)return true;const st=TSX()[TUTG.i];
  if(!st||st.a===undefined){toast(st&&st.w?'토리가 진행 중이에요':'말풍선의 [다음]을 눌러 주세요');return false}
