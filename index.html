@@ -311,7 +311,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.2';
+const APP_VER='v1218.3';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -556,8 +556,8 @@ function grpSel(id){const o=G.ord,i=o.indexOf(id);if(i<0)return;const by=new Map
 const compat=cs=>G&&G.smode==='n'?sameSet(cs):G&&G.smode==='s'?runOK(cs):(sameSet(cs)||runOK(cs));
 function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].map(c=>[c.id,c]));
  if(!P.lp){P.lp=true;P.a=P.b=o.indexOf(P.id);if(P.a<0)return;G.sel=[P.id];let gr=null;try{gr=handGroups(G.hands[0]).find(g=>g.some(c=>c.id===P.id))}catch(e){}
-  if(gr&&gr.length>=2){const sg=sameSet(gr)?[...gr]:runSort(gr);P.gr=sg;P.ga=P.gb=sg.findIndex(c=>c.id===P.id)}}
- else if(P.gr){if(P.gb+1<P.gr.length)P.gb++;else if(P.ga>0)P.ga--;else{toast(`${G.sel.length}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`);return}G.sel=[P.id,...P.gr.slice(P.ga,P.gb+1).map(c=>c.id).filter(i=>i!==P.id)]}
+  if(gr&&gr.length>=2){const st=sameSet(gr),sg=st?[...gr]:runSort(gr);P.gr=sg;P.ga=P.gb=sg.findIndex(c=>c.id===P.id);P.ro=!st&&P.ga>0}}
+ else if(P.gr){if(P.gb+1<P.gr.length)P.gb++;else if(P.ga>0&&!P.ro)P.ga--;else{toast(`${G.sel.length}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`);return}G.sel=[P.id,...P.gr.slice(P.ga,P.gb+1).map(c=>c.id).filter(i=>i!==P.id)]}
  else{let ok=false;
   if(!P.fb){const seg=()=>o.slice(P.a,P.b+1).map(k=>by.get(k));
    if(P.b+1<o.length&&compat([...seg(),by.get(o[P.b+1])])){P.b++;ok=true;G.sel=o.slice(P.a,P.b+1)}
