@@ -303,7 +303,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1217.1';
+const APP_VER='v1217.2';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -728,7 +728,7 @@ function menuHTML(){
    <h3>언어</h3><div class="row">${LANGS.map(([k,n])=>`<button class="btn${SET.lang===k?' on':''}" onclick="setOpt('lang','${k}')">${n}</button>`).join('')}</div><h3>정보</h3><div class="row"><button class="btn" onclick="go('tut')">튜토리얼</button><button class="btn" onclick="go('rules')">게임 규칙</button><button class="btn warn" onclick="resetSet()">설정 초기화</button></div><small class="mu">훌라 프로토타입 v0.1</small></section></div></div>`;
  return `<div class="scr home"><button class="gear" onclick="go('settings')" title="설정" aria-label="설정">⚙</button><div class="chip" onclick="go('profile')"><div class="pv">${aSVG(SET.animal)}</div>${pn(0)}</div>
   <div class="logo"><div class="fan"><i style="--r:-24deg;--x:-46px"><b>7</b>♣</i><i style="--r:-8deg;--x:-16px"><b>K</b><u>♥</u></i><i style="--r:8deg;--x:16px"><b>Q</b>♠</i><i style="--r:24deg;--x:46px"><b>A</b><u>♦</u></i></div><h1 class="sc"><span class="l1">이지-고</span><span class="l2">훌라</span></h1><p class="mu">쉽게 배우고, 함께 즐기는 카드게임</p></div>
-  <div class="menu"><button class="btn go lg" onclick="go('single')">싱글플레이</button><div class="mi"><small>${mdCnt('war')}명 참여 중</small><button class="btn lg" onclick="goL('war')">전투훌라</button></div><div class="mi"><small>${mdCnt('norm')}명 참여 중</small><button class="btn lg" onclick="goL('norm')">일반훌라</button></div><button class="btn lg" onclick="go('secret')">🔒 비밀플레이</button></div></div>`}
+  <div class="menu"><button class="btn go lg" onclick="go('single')">싱글플레이</button><div class="mi"><small>${mdCnt('war')}명 참여 중</small><button class="btn lg" onclick="goL('war')">전투훌라</button></div><div class="mi"><small>${mdCnt('norm')}명 참여 중</small><button class="btn lg" onclick="goL('norm')">일반훌라</button></div><button class="btn lg" onclick="go('secret')">🔒 비밀훌라</button></div></div>`}
 function placeTq(){if(!G||G.phase!=='tq'||G.turn!==0||!G.tq)return;const key=G.tq.id+':'+G.tid;if(G.tqP===key)return;G.tqP=key;
  const t=G.hands[0].find(c=>c.id===G.tq.id);if(!t)return;const by=new Map(G.hands[0].map(c=>[c.id,c]));
  const pr=G.ord.filter(i=>i!==t.id&&by.get(i)&&(by.get(i).r===t.r||(by.get(i).s===t.s&&dr(by.get(i).r,t.r)<=2)));
@@ -882,12 +882,13 @@ function netSlot(i){if(!NET||G||!isHost()||!roomOwn())return;if(NET.rdy&&!(roomS
  const sl=[...roomSl()],nx={x:'p',p:'a',a:'x'};sl[i]=nx[sl[i]];
  try{NET.r.presence({sl:sl.join('')}).catch(()=>{})}catch(e){}render();setTimeout(()=>{if(NET&&!G)render()},400)}
 /* 참여자 자리: 각자 빈 참여자 칸 하나를 잡고(si), 먼저 들어온 사람이 우선 */
+const hasP=(a,p)=>!!p&&a.some(x=>x&&x.peer===p.peer);
 function seatMap(){const ms=members(),sl=roomSl(),m=[null,null,null];ms.slice(1).forEach(p=>{const i=p.presence.si;if(i>=0&&i<3&&sl[i]==='p'&&!m[i])m[i]=p});return m}
 const freeSeats=()=>{const sl=roomSl(),m=seatMap();return [0,1,2].filter(i=>sl[i]==='p'&&!m[i]).length};
-function claim(){if(!NET||G||NET.S)return;const ms=members(),me=ms.find(p=>p.isMe&&p.sameTab);if(!me||ms[0]===me)return;
- let m=seatMap();if(m.includes(me))return;const sl=roomSl(),f=[0,1,2].find(i=>sl[i]==='p'&&!m[i]),si=f===undefined?-1:f;
+function claim(){if(!NET||G||NET.S)return;const ms=members(),me=ms.find(p=>p.isMe&&p.sameTab);if(!me||ms[0].peer===me.peer)return;
+ let m=seatMap();if(hasP(m,me))return;const sl=roomSl(),f=[0,1,2].find(i=>sl[i]==='p'&&!m[i]),si=f===undefined?-1:f;
  if(me.presence.si!==si){try{NET.r.presence({si}).catch(()=>{})}catch(e){}}
- if(si<0&&ms[0].presence.rdy&&!NET.kk){NET.kk=1;setTimeout(()=>{if(!NET||G)return;if(!seatMap().includes(members().find(p=>p.isMe&&p.sameTab)))leaveNet('방장이 자리를 막아서 방에서 나왔어요')},600)}}
+ if(si<0&&ms[0].presence.rdy&&!NET.kk){NET.kk=1;setTimeout(()=>{if(!NET||G)return;if(!hasP(seatMap(),members().find(p=>p.isMe&&p.sameTab)))leaveNet('방장이 자리를 막아서 방에서 나왔어요')},600)}}
 function leaveNet(msg){clearWin();clearTimeout(T);const pv=NET&&roomPv();G=null;netLeave();SCR=pv?'secret':'lobby';NMSG=msg||'';STY=0;render()}
 function mirror(){if(!NET||G)return;const h=members()[0];if(!h||h.isMe)return;const sl=h.presence.sl||null,pv=h.presence.pv?1:0;
  if(sl!==(NET.msl||null)||pv!==NET.mpv){NET.msl=sl;NET.mpv=pv;try{NET.r.presence({sl,pv}).catch(()=>{})}catch(e){}}}
@@ -923,7 +924,7 @@ function netLeave(){if(!NET)return;const n=NET;NET=null;if(!G){try{localStorage.
  try{n.un.forEach(u=>u());n.r.leave().catch(()=>{})}catch(e){}
  if(ROOM)try{ROOM.presence({md:null,rm:null,ro:null}).catch(()=>{})}catch(e){}}
 function netReady(){if(!NET||G)return;NET.rdy=NET.rdy?0:1;NET.r.presence({rdy:NET.rdy}).catch(()=>{});render()}
-function netFull(){if(!NET||G)return false;const me=members().find(p=>p.isMe&&p.sameTab),ms=members();return !!me&&ms[0]!==me&&!seatMap().includes(me)&&freeSeats()===0}
+function netFull(){if(!NET||G)return false;const me=members().find(p=>p.isMe&&p.sameTab),ms=members();return !!me&&ms[0].peer!==me.peer&&!hasP(seatMap(),me)&&freeSeats()===0}
 function netStart(){if(!NET||G)return;const ms=members(),me=ms[0];if(!me||!me.isMe||!me.sameTab)return;
  const sl=roomSl(),sm=seatMap(),seats=[me];if([0,1,2].some(i=>sl[i]==='p'&&!sm[i]))return;[...sl].forEach((t,i)=>{if(t==='p')seats.push(sm[i]);else if(t==='a')seats.push(null)});
  const n=seats.length;if(n<2)return;
@@ -1031,7 +1032,7 @@ function netWatch(){if(!NET)return;const ids=new Set(NET.r.peers().map(p=>p.peer
 function multiHTML(){
  const msg=NMSG?`<p class="mu" style="text-align:center;color:var(--gold)">${esc(NMSG)}</p>`:'';
  if(!NET&&SCR==='secret'){
-  return `<div class="scr lob">${BACK('home')}<h2>🔒 비밀플레이</h2>${msg}<div class="sgrid">
+  return `<div class="scr lob">${BACK('home')}<h2>🔒 비밀훌라</h2>${msg}<div class="sgrid">
   <section><h3>방 만들기</h3><label>모드</label><div class="row" style="justify-content:flex-start"><button class="btn${SMD==='war'?' on':''}" onclick="SMD='war';render()">전투훌라</button><button class="btn${SMD==='norm'?' on':''}" onclick="SMD='norm';render()">일반훌라</button></div>
    <label>비밀번호 (숫자 5자리)</label><div class="row" style="justify-content:flex-start"><input class="in pw" id="spw" inputmode="numeric" maxlength="5" placeholder="00000" value="${esc(SPW)}" oninput="SPW=this.value.replace(/[^0-9]/g,'').slice(0,5);this.value=SPW"><button class="btn" onclick="SPW=String(Math.floor(Math.random()*100000)).padStart(5,'0');render()">🎲</button></div>
    <div class="row" style="justify-content:flex-start"><button class="btn go lg" onclick="makeSecret()">방 만들기</button></div><small>만든 뒤 칸을 눌러 AI를 넣을 수 있어요</small></section>
@@ -1049,8 +1050,8 @@ function multiHTML(){
  const box=(t,i)=>{const at=hz?` onclick="netSlot(${i})"`:'',tg=hz?'button':'div',pos=['l','t','r'][i];
   if(t==='x')return `<${tg} class="seat x ${pos}"${at}><div class="ic">✕</div><b>막힘</b>${hz?'<span class="st">눌러서 열기</span>':''}</${tg}>`;
   if(t==='a')return `<${tg} class="seat a ${pos}"${at}><div class="ic">🤖</div><b>AI</b></${tg}>`;
-  const p=sm[i];return p?`<${tg} class="seat p on ${pos}${p===me?' mine':''}"${at}><div class="pv">${pv(p)}</div><b>${nm(p)}${p.presence.rdy?' ✔':''}</b><span class="st">${p===me?'나':'참여자'}</span></${tg}>`:`<${tg} class="seat p ${pos}"${at}><div class="ic">👤</div><b>빈자리</b><span class="st">참여자 대기</span></${tg}>`};
- const pvR=roomPv(),wait=ms.slice(1).filter(p=>!sm.includes(p)).length,sz=roomSz(),filled=1+sm.filter(Boolean).length+roomAi();
+  const p=sm[i];return p?`<${tg} class="seat p on ${pos}${me&&p.peer===me.peer?' mine':''}"${at}><div class="pv">${pv(p)}</div><b>${nm(p)}${p.presence.rdy?' ✔':''}</b><span class="st">${me&&p.peer===me.peer?'나':'참여자'}</span></${tg}>`:`<${tg} class="seat p ${pos}"${at}><div class="ic">👤</div><b>빈자리</b><span class="st">참여자 대기</span></${tg}>`};
+ const pvR=roomPv(),wait=ms.slice(1).filter(p=>!hasP(sm,p)).length,sz=roomSz(),filled=1+sm.filter(Boolean).length+roomAi();
  const hint=NET.S?'다음 판에 빈자리가 생기면 들어가요':netFull()?'빈자리가 없어요. 방장이 자리를 열어 줄 때까지 기다려요':freeSeats()&&ms.length>0&&ms.slice(0,1+seatMap().filter(Boolean).length).every(p=>p.presence.rdy)?(hz?`참여자 칸 ${freeSeats()}개가 비어 있어요 · 사람이 들어오거나, 빈 칸을 ✕나 AI로 바꾸면 시작해요`:`참여자 ${freeSeats()}명을 기다리는 중이에요`):hz?(sz<2?'위의 칸을 눌러 자리를 열어 주세요 · ✕ → 참여자 → AI':'칸을 누르면 ✕ → 참여자 → AI 순서로 바뀌어요 · 참여자 칸이 다 차고 모두 준비하면 시작해요'):own?'참여자 칸이 다 차고 모두 준비하면 시작해요':`${sz}명 방 · 자리가 다 차면 바로 시작해요`;
  return `<div class="wt"><div class="wseats">${[...sl].map(box).join('')}</div>
   <div class="wtb"><button class="btn back" onclick="netLeave();render()">← 나가기</button>
