@@ -146,6 +146,7 @@ button.seat{cursor:pointer}.seat .st{font-size:10px;color:var(--mu)}
 .btn[disabled]{opacity:.45}
 .rfb{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.75);color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;white-space:nowrap}
 .cmp .wti{font-size:16px}.cmp .wcd b{font-size:16px}.cmp .wt{gap:5px}
+.nm .pts{display:block;font-size:10px;line-height:1.1;color:var(--gold);font-weight:700;opacity:.95}
 .pw{width:7.5em!important;text-align:center;letter-spacing:.3em;font-size:18px!important}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .sgrid section{background:rgba(255,255,255,.07);border-radius:12px;padding:6px 14px 12px}
@@ -303,7 +304,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1217.2';
+const APP_VER='v1217.3';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -444,7 +445,7 @@ function cands(h,solo){const out=[],seen=new Set();
    for(const L of[3,4,g.length])if(L>=3&&L<=g.length)add(g.slice(0,L))}}
  if(solo)h.forEach(c=>{if(c.r===7){out.push([c]);h.forEach(d=>{if(d.s===c.s&&(d.r===6||d.r===8))out.push([c,d])})}});
  return out}
-function handGroups(h){const g=bestMelds(h,false).map(m=>m.slice()),u=new Set(g.flat().map(c=>c.id));
+function handGroups(h){let g;if(G&&G.smode){const a=kindMelds(h,G.smode).map(m=>m.slice()),ua=new Set(a.flat().map(c=>c.id));g=[...a,...bestMelds(h.filter(c=>!ua.has(c.id)),false).map(m=>m.slice())]}else g=bestMelds(h,false).map(m=>m.slice());const u=new Set(g.flat().map(c=>c.id));
  h.forEach(c=>{if(c.r!==7||u.has(c.id))return;const d=h.find(x=>x.s===c.s&&(x.r===6||x.r===8)&&!u.has(x.id));if(d){g.push([c,d]);u.add(c.id);u.add(d.id)}});return g}
 function bestMelds(h,solo,flt){const cs=cands(h,solo).filter(flt||(()=>true)).map(m=>({m,w:wt(m)}));let best={w:0,l:[]};const used=new Set(),l=[];
  (function rec(i,w){if(w>best.w)best={w,l:[...l]};for(let j=i;j<cs.length;j++){const x=cs[j];if(x.m.some(c=>used.has(c.id)))continue;x.m.forEach(c=>used.add(c.id));l.push(x.m);rec(j+1,w+x.w);l.pop();x.m.forEach(c=>used.delete(c.id))}})(0,0);
@@ -459,7 +460,7 @@ const kindMelds=(cards,m)=>{try{return bestMelds(cards,false,kindF(m))}catch(e){
 function meldFirst(cards,m){const f=m==='s'?(a,b)=>a.s-b.s||a.r-b.r:(a,b)=>a.r-b.r||a.s-b.s;let ms=kindMelds(cards,m);
  ms=ms.map(g=>[...g].sort((a,b)=>a.s-b.s||a.r-b.r)).sort((a,b)=>f(a[0],b[0]));const used=new Set(ms.flat().map(c=>c.id));
  return[...ms.flat(),...cards.filter(c=>!used.has(c.id)).sort(f)].map(c=>c.id)}
-function sortHand(m){if(!G||G.over)return;syncOrd();const by=new Map(G.hands[0].map(c=>[c.id,c]));
+function sortHand(m){if(!G||G.over)return;syncOrd();G.smode=m;const by=new Map(G.hands[0].map(c=>[c.id,c]));
  const pinned=G.ord.filter(i=>G.pin.has(i)),free=G.ord.filter(i=>!G.pin.has(i)).map(i=>by.get(i));
  const fo=meldFirst(free,m),mset=new Set(kindMelds(free,m).flat().map(c=>c.id)),lead=fo.filter(i=>mset.has(i)),tail=fo.filter(i=>!mset.has(i));G.ord=[...lead,...pinned,...tail];G.msg='';render()}
 function togglePin(){if(!G||G.over)return;syncOrd();const ids=G.sel.filter(i=>G.ord.includes(i));if(!ids.length)return note('고정할 카드를 먼저 선택하세요');
@@ -599,6 +600,7 @@ function att(i){if(G){noAw()}if(!mine()||G.phase!=='play')return;const cs=chosen
 function dis(){if(G){noAw()}if(!mine()||G.phase!=='play')return;const cs=chosen();if(cs.length!==1)return note('버릴 카드 1장을 선택하세요');if(!tutOK('dis',{id:cs[0].id}))return;
  if(GST()){const c=cs[0],h=G.hands[0],i=h.indexOf(c);if(i>=0){h.splice(i,1);G.disc.push(c);snd('dis')}return send({a:'dis',id:c.id})}doDis(0,cs[0])}
 function giveUpMe(){if(G){noAw()}if(mine()&&G.phase==='tq'){if(!tutOK('give'))return;if(GST())send({a:'give'});else giveUp(0)}}
+function goAway(){if(!G||G.over||G.tut)return;G.quit=false;G.aw=true;if(GST()){send({a:'away'});render();return}G.awp=G.awp||[];G.idl=G.idl||[];G.awp[0]=true;G.idl[0]=2;if(G.turn===0&&!G.win&&G.tl>.6)G.tl=.6;render()}
 function back(){if(!G)return;if(GST()){G.aw=false;send({a:'back'});return}noAw();G.tl=LIM();G.lt=Date.now();render()}
 function stop(){if(G){noAw()}if(!mine()||G.win)return;if(!tutOK('stop'))return;if(stopOk(0)){if(GST())send({a:'stop'});else fin('stop',0)}}
 function drawNow(){if(!G||G.tut||!mine()||!G.win||G.phase!=='draw'||G.win.from===0||Date.now()-(G.win.t0||0)<1400||G.pend)return;noAw();if(GST())return send({a:'sd'});clearWin();G.win=null;doDraw(0,false)}
@@ -609,16 +611,18 @@ function auto(){clearTimeout(T);if(!G||G.over||G.win||isHu(G.turn)||GST()||ANIM|
 function aiStep(){if(!G||G.over||G.win||isHu(G.turn)||GST()||ANIM||(G.quit&&!NET))return;const p=G.turn;
  if(TUTG){if(G.phase==='draw')return doDraw(p,false);const id=TUTG.ai++===0?48:8,c=G.hands[p].find(x=>x.id===id)||G.hands[p][0];return doDis(p,c)}
  if(G.phase==='draw')aiDraw(p);else if(G.phase==='tq')aiTq(p);else aiPlay(p)}
+const wrOf=p=>{if(!G.net)return REC.g?REC.w/REC.g:.5;const w=NET&&NET.plan&&NET.plan.wr;return w&&w[p]!=null?+w[p]:.5};
+const aiSk=p=>G&&G.awp&&G.awp[p]&&!G.tut&&(!G.net||G.hu[p]||p===0)?.4+.6*Math.min(1,wrOf(p)/.5):1;
 const hasReg=p=>G.melds.some(m=>m.o===p);
 const canAtt=(p,c)=>hasReg(p)&&G.melds.some(m=>okMeld([...m.cards,c],m.seven?1:3));
 function aiDraw(p){const h=G.hands[p],sc=h.reduce((a,c)=>a+val(c)*(c.r===7&&G.pd&&G.pd[p]?2:1),0);
- if(hasReg(p)&&sc<=8&&Math.random()<.85){lg(`${pn(p)} 스톱!`);return fin('stop',p)}
+ if(hasReg(p)&&sc<=8&&Math.random()<.85*aiSk(p)){lg(`${pn(p)} 스톱!`);return fin('stop',p)}
  const top=G.disc[G.disc.length-1];
  if(top&&(meldWith([...h,top],top)||canAtt(p,top)))return doDraw(p,true);
  doDraw(p,false)}
 function pickDiscard(p){const h=G.hands[p];let best=h[0],bs=-1e9;
  for(const c of h){let syn=0;for(const d of h){if(d===c)continue;if(d.r===c.r)syn+=2;else if(d.s===c.s&&dr(d.r,c.r)<=2)syn+=dr(d.r,c.r)===1?2:1}
-  if(canAtt(p,c))syn+=4;const s=val(c)-syn*2.5+Math.random();if(s>bs){bs=s;best=c}}
+  if(canAtt(p,c))syn+=4;const s=val(c)-syn*2.5+Math.random()*(1+(1-aiSk(p))*25);if(s>bs){bs=s;best=c}}
  return best}
 function timeout(p){p=p||0;if(p===0)cleanup();
  if(!G.tut){G.idl=G.idl||[];G.awp=G.awp||[];if(!G.awp[p]){G.idl[p]=(G.idl[p]||0)+1;if(G.idl[p]>=2){G.awp[p]=true;if(p===0)G.aw=true}}}
@@ -656,7 +660,7 @@ function aiPlay(p){const h=G.hands[p],ms=bestMelds(h,true);
  if(hasReg(p))for(const c of h)for(let i=0;i<G.melds.length;i++){const m=G.melds[i];if(okMeld([...m.cards,c],m.seven?1:3))return doAtt(p,i,c)}
  let best=null,bs=-1e9;
  for(const c of h){let syn=0;for(const d of h){if(d===c)continue;if(d.r===c.r)syn+=2;else if(d.s===c.s&&dr(d.r,c.r)<=2)syn+=dr(d.r,c.r)===1?2:1}
-  if(canAtt(p,c))syn+=4;const s=val(c)-syn*2.5+Math.random();if(s>bs){bs=s;best=c}}
+  if(canAtt(p,c))syn+=4;const s=val(c)-syn*2.5+Math.random()*(1+(1-aiSk(p))*25);if(s>bs){bs=s;best=c}}
  doDis(p,best)}
 
 /* ---------- 정산 ---------- */
@@ -681,10 +685,11 @@ function fin(kind,who){clearWin();clearTimeout(T);
 /* ---------- 화면 ---------- */
 const cd=(c,on,cls)=>`<${on?'button':'span'} class="card${c.s==1||c.s==2?' r':''}${cls?' '+cls:''}"${on?` onclick="${on}"`:''}>${R[c.r]}${S[c.s]}</${on?'button':'span'}>`;
 const srt=a=>[...a].sort((x,y)=>x.s-y.s||x.r-y.r);
-function av(p){const on=p==G.turn&&!G.over;const so=false?`<div class="sco ${G.over.pen[p]>0?'bad':'ok'}">${G.over.pen[p]>0?'+'+G.over.pen[p]:'0'}</div>`:'';return `<div class="av${on?' turn':''}" data-p="${p}">${so}<div class="ring${on?' on':''}${on&&G.tl<=5?' low':''}" style="--p:${Math.max(0,G.tl/LIM()*100)}"><div class="face">${aSVG(G.av[p])}</div></div><div class="avt"><div class="nm">${pn(p)}</div><div class="cn${G.hands[p].length<=2?' lo':''}">${G.hands[p].length}</div>${G.awp&&G.awp[p]?'<div class="tag aw">💤 자리비움</div>':p==G.turn&&!G.over?'<div class="tag">차례</div>':''}</div>${G.tyl&&G.tyl.p===p&&Date.now()-G.tyl.t<2600?`<div class="tyl">땡큐! ${G.tyl.c||''}</div>`:''}</div>`}
+function av(p){const on=p==G.turn&&!G.over;const so=false?`<div class="sco ${G.over.pen[p]>0?'bad':'ok'}">${G.over.pen[p]>0?'+'+G.over.pen[p]:'0'}</div>`:'';return `<div class="av${on?' turn':''}" data-p="${p}">${so}<div class="ring${on?' on':''}${on&&G.tl<=5?' low':''}" style="--p:${Math.max(0,G.tl/LIM()*100)}"><div class="face">${aSVG(G.av[p])}</div></div><div class="avt"><div class="nm">${pn(p)}${G.sc&&G.sc[p]!=null&&!G.tut?`<small class="pts">${Number(G.sc[p]).toLocaleString()}P</small>`:''}</div><div class="cn${G.hands[p].length<=2?' lo':''}">${G.hands[p].length}</div>${G.awp&&G.awp[p]?'<div class="tag aw">💤 자리비움</div>':p==G.turn&&!G.over?'<div class="tag">차례</div>':''}</div>${G.tyl&&G.tyl.p===p&&Date.now()-G.tyl.t<2600?`<div class="tyl">땡큐! ${G.tyl.c||''}</div>`:''}</div>`}
 const go=s=>{SCR=s;NMSG='';RST=0;STY=0;render();if(MS()&&!ROOM)tryRoom()};
 const goL=md=>{LMD=md;go('lobby')};
-function leave(){clearWin();clearTimeout(T);netLeave();TUTG=null;G=null;SCR='home';render()}
+function leave(){clearWin();clearTimeout(T);if(NET&&G&&G.net){try{NET.r.emit('hula',{x:'bye',pid:SET.pid}).catch(()=>{})}catch(e){}}
+ try{localStorage.removeItem('hula.room')}catch(e){}const n=NET;TUTG=null;G=null;if(n)setTimeout(netLeave,250);SCR='home';render()}
 function setName(v){SET.name=v.slice(0,8);save()}
 function setAnimal(k){SET.animal=k;save();render()}
 function setVol(v){SET.vol=v/100;save();const e=document.getElementById('vv');if(e)e.textContent=v;if(MG)MG.gain.value=SET.mute?0:SET.vol}
@@ -771,7 +776,7 @@ function render(){const A=document.getElementById('app');
  <div class="tb${G.over&&!G.tut?' fin':''}"><button class="btn mbtn" onclick="G.quit=true;render()">☰</button><div class="hd">${G.tut?tutBubble():`<span id="tmsg">${G.over&&G.cl&&NET?`다른 사람을 기다려요 (${rdCnt()}/${G.hu.filter(Boolean).length})`:(G.msg||'')}</span>`}</div>${tyb}${(!G.over&&!G.tut&&Date.now()>=DEALT0+DTOT&&Date.now()<dealEnd)?`<div class="gcd"><span>패 정리 시간</span><b id="gnum">${Math.max(1,Math.ceil((dealEnd-Date.now())/1000))}</b></div>`:''}${resB}
   <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':''}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':''):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
  <div class="bt"><div class="me">${av(0)}</div><div class="tools"><button class="btn" onclick="sortHand('s')">무늬순</button><button class="btn" onclick="sortHand('n')">숫자순</button><button class="btn${selAll?' on':''}" onclick="togglePin()">${selAll?'고정 해제':'고정'}</button></div>
-  <div class="rack${my?' turn':''}${my&&ph==='draw'&&!G.over&&!pend&&(!w||canSk0)?' dr':''}">${G.over?'':hd}</div><div class="acts">${ab}</div></div>${ov}${G.quit?`<div class="ov"><div class="panel"><div><b>게임을 그만할까요?</b></div><div class="mu">진행 중인 판은 저장되지 않아요.</div><div class="mu" style="margin-top:4px">배경</div>${bgPick()}<div class="mu" style="margin-top:4px">화면 스타일</div>${uiPick()}<div class="row"><button class="btn go" onclick="G.quit=false;render()">계속하기</button><button class="btn warn" onclick="leave()">그만하기</button></div></div></div>`:''}`;
+  <div class="rack${my?' turn':''}${my&&ph==='draw'&&!G.over&&!pend&&(!w||canSk0)?' dr':''}">${G.over?'':hd}</div><div class="acts">${ab}</div></div>${ov}${G.quit?`<div class="ov"><div class="panel"><div><b>게임을 그만할까요?</b></div><div class="mu">진행 중인 판은 저장되지 않아요.</div><div class="mu" style="margin-top:4px">배경</div>${bgPick()}<div class="mu" style="margin-top:4px">화면 스타일</div>${uiPick()}<div class="row"><button class="btn go" onclick="G.quit=false;render()">계속하기</button>${!G.tut&&!G.over?'<button class="btn" onclick="goAway()">💤 자리비움</button>':''}<button class="btn warn" onclick="leave()">그만하기</button></div></div></div>`:''}`;
  fit();fitMelds();chatUI();turnSound();auto();if(NET&&NET.host)bcast();if(TUTG)tutPost();if(G&&Date.now()<dealEnd){if(!G.dealt)dealFx();dealPost();clearTimeout(DR);DR=setTimeout(()=>{if(G)render()},(Date.now()<DEALT0+DTOT?DEALT0+DTOT:dealEnd)-Date.now()+40)}}
 
 
@@ -899,6 +904,11 @@ const mdCnt=md=>ROOM?uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&p.presence&&
 function roomList(md){if(!ROOM)return[];const by={};
  uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&!p.isMe&&p.presence&&p.presence.md===md&&p.presence.rm&&p.presence.ro>0)).forEach(p=>{const q=p.presence,c=String(q.rm).replace(/[^a-z0-9]/g,'');if(!c||(NET&&c===NET.code))return;const o=by[c];if(!o||(q.rc||0)<o.rc)by[c]={c,rs:(q.rs|0)||4,ro:q.ro|0,rc:q.rc||q.t||0}});
  return Object.values(by).sort((a,b)=>a.rc-b.rc||(a.c<b.c?-1:1))}
+const BACKOK={};
+async function chkBack(c){BACKOK[c]=null;let ok=false;try{const r=await fetch(FBURL+FBP+'rooms/h'+c+'/peers.json',{cache:'no-store'});const d=await r.json();
+ if(d&&typeof d==='object'){const h1=JSON.stringify(Object.keys(d).map(k=>d[k]&&d[k].h));await new Promise(z=>setTimeout(z,5000));
+  const r2=await fetch(FBURL+FBP+'rooms/h'+c+'/peers.json',{cache:'no-store'});const d2=await r2.json();ok=!!d2&&JSON.stringify(Object.keys(d2).map(k=>d2[k]&&d2[k].h))!==h1}}catch(e){}
+ BACKOK[c]=ok;if(!ok){try{localStorage.removeItem('hula.room')}catch(e){}}if(!G&&!NET&&SCR==='lobby')render()}
 function saveRoom(){try{if(NET)localStorage.setItem('hula.room',JSON.stringify({code:NET.code,ts:Date.now()}))}catch(e){}}
 async function autoMatch(md){if(NET)return;const z=cfg.lsz,r=roomList(md).filter(x=>!z||x.rs===z)[0];
  if(r)netJoin(r.c,md,false);else makeRoom(md)}
@@ -914,7 +924,7 @@ async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code
  NMSG='방에 들어가는 중…';render();
  try{const r=await ROOM.join('h'+code);NET={host:false,code,r,gid:0,last:'',plan:null,un:[],pl:[],miss:{},hl:0,ev:0,ep:null,md0:md||null,rdy:0,drop:{},nx:new Set(),S:null,byCode:!!byCode,alone:0,priv:!!priv,lsz:cfg.lsz,msl:o.sl||null,mpv:priv?1:0};
   NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;mirror();claim();mainPres();if(!G&&MS())render()}));
-  const pr={nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
+  const pr={nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
   await r.presence(pr);NMSG='';mainPres();saveRoom();render();
   if(o.chk){const me=NET,c=o.chk;setTimeout(()=>{if(NET!==me||G)return;const ms=members();
    if(c==='mk'&&ms[0]&&!ms[0].isMe){netLeave();NMSG='이미 쓰고 있는 비밀번호예요. 다른 숫자로 만들어 주세요';render()}
@@ -931,12 +941,13 @@ function netStart(){if(!NET||G)return;const ms=members(),me=ms[0];if(!me||!me.is
  const pl=seats.map(p=>p?p.peer:null),hu=seats.map(p=>!!p),nm=seats.map(p=>p?String(p.presence.nm).slice(0,8):''),pp=seats.map(p=>p?String(p.presence.pid||'').slice(0,12):'');
  const av=[];seats.forEach(p=>av.push(p&&ANI[p.presence.an]&&!av.includes(p.presence.an)?p.presence.an:null));
  const pool=sh(Object.keys(ANI).filter(k=>!av.includes(k)));av.forEach((a,i)=>{if(!a)av[i]=pool.pop()});
- NET.host=true;NET.ev=1;NET.ep=me.peer;NET.pl=pl;NET.plan={pl,hu,nm,av,pp};NET.miss={};NET.gone={};NET.drop={};NET.nx=new Set();
+ const wr=seats.map(p=>p&&p.presence.wr!=null?+p.presence.wr:.5);
+ NET.host=true;NET.ev=1;NET.ep=me.peer;NET.pl=pl;NET.plan={pl,hu,nm,av,pp,wr};NET.miss={};NET.gone={};NET.drop={};NET.nx=new Set();
  cfg.war=roomMd()==='war';NET.rdy=0;NET.r.presence({rdy:0}).catch(()=>{});mainPres();init(n,cfg.war)}
 function netMeta(){G.net=1;G.hu=NET.plan.hu;G.nm=NET.plan.nm;G.av=NET.plan.av;G.lim=SET.limit;G.gid=++NET.gid;NET.last='';NET.nx=new Set()}
 const rdCnt=()=>NET?(NET.host?NET.nx.size:(G.rd||[]).length):0;
 function nextGame(){if(!NET){init(G.n,G.war,1);return}if(GST())return send({a:'next'});NET.nx.add(0);checkNext()}
-const outSeat=i=>i>0&&G.hu[i]&&((G.awp&&G.awp[i])||G.sc[i]<=0);
+const outSeat=i=>i>0&&((G.lft&&G.lft[i])||(G.hu[i]&&((G.awp&&G.awp[i])||G.sc[i]<=0)));
 function checkNext(){if(!G||!G.over)return;if(G.rf)return refillTick();
  const hs=G.hu.map((h,i)=>h&&!(NET.gone&&NET.gone[i])&&!outSeat(i)?i:-1).filter(i=>i>=0);
  if(!hs.every(i=>NET.nx.has(i)))return render();
@@ -946,16 +957,16 @@ function checkNext(){if(!G||!G.over)return;if(G.rf)return refillTick();
 function refillTick(){if(!G||!G.rf||!NET||!NET.host)return;const v=G.rf.v,used=new Set(NET.pl.filter(Boolean)),pids=new Set(NET.plan.pp.filter(Boolean));
  members().filter(p=>!used.has(p.peer)&&!pids.has(p.presence.pid)&&p.presence.nm!=null&&!(NET.out&&(NET.out.has(p.peer)||NET.out.has(p.presence.pid)))).forEach(p=>{const i=v.findIndex(Boolean);if(i<0)return;
   v[i]=false;NET.pl[i]=p.peer;G.hu[i]=true;G.nm[i]=String(p.presence.nm).slice(0,8);NET.plan.pp[i]=String(p.presence.pid||'').slice(0,12);
-  const an=p.presence.an;if(ANI[an]&&!G.av.includes(an))G.av[i]=an;G.sc[i]=1000;lg(`${G.nm[i]} 들어왔어요`)});
+  const an=p.presence.an;if(ANI[an]&&!G.av.includes(an))G.av[i]=an;G.sc[i]=1000;(NET.plan.wr=NET.plan.wr||[])[i]=p.presence.wr!=null?+p.presence.wr:.5;lg(`${G.nm[i]} 들어왔어요`)});
  if(v.some(Boolean)&&Date.now()<G.rf.t){NET.last='';mainPres();render();return}
  const keep=G.hu.map((h,i)=>i).filter(i=>!v[i]),pick=a=>keep.map(i=>a[i]);G.rf=null;
  if(keep.length<2){G=null;NET.host=false;NET.S=null;mainPres();render();return}
  const st=Math.max(0,keep.filter(i=>i<=G.start).length-1),pl=pick(NET.pl);
- NET.pl=pl;NET.plan={pl,hu:pick(G.hu),nm:pick(G.nm),av:pick(G.av),pp:pick(NET.plan.pp)};
+ NET.pl=pl;NET.plan={pl,hu:pick(G.hu),nm:pick(G.nm),av:pick(G.av),pp:pick(NET.plan.pp),wr:pick(NET.plan.wr||[])};
  G.sc=pick(G.sc);G.av=NET.plan.av;G.start=st;G.n=keep.length;NET.gone={};NET.miss={};NET.drop={};NET.nx=new Set();mainPres();init(G.n,G.war,1)}
 function snap(){return{g:G.gid,ev:NET.ev,ep:NET.ep,n:G.n,w:G.war?1:0,lm:G.lim,nm:G.nm,av:G.av,pl:NET.pl,pp:NET.plan.pp,hu:G.hu.map(x=>x?1:0),st:G.start,rd:[...NET.nx],
  h:G.hands.map(h=>h.map(c=>c.id)),m:G.melds.map(m=>({o:m.o,c:m.cards.map(c=>c.id),q:m.seven?1:0,t:m.tid})),dk:G.deck.map(c=>c.id),dc:G.disc.map(c=>c.id),
- tu:G.turn,ph:G.phase,ti:G.tid,rf:G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):0,f:G.first?1:0,wn:G.win?{f:G.win.from,c:G.win.card.id}:0,tq:G.tq?G.tq.id:-1,bk:G.back,sc:G.sc,
+ tu:G.turn,ph:G.phase,ti:G.tid,ou:NET.out?[...NET.out].slice(-20):[],rf:G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):0,f:G.first?1:0,wn:G.win?{f:G.win.from,c:G.win.card.id}:0,tq:G.tq?G.tq.id:-1,bk:G.back,sc:G.sc,
  ov:G.over?{t:G.over.t,sc:G.over.sc,pen:G.over.pen,ex:G.over.ex,h:G.over.hula?1:0}:0,
  pd:Array.from({length:G.n},(_,i)=>G.pd&&G.pd[i]?1:0),aw:Array.from({length:G.n},(_,i)=>G.awp&&G.awp[i]?1:0)}}
 function bcast(force){if(!NET||!NET.host||!G||!G.gid)return;const S=snap(),j=JSON.stringify(S);if(!force&&j===NET.last)return;NET.last=j;
@@ -963,7 +974,9 @@ function bcast(force){if(!NET||!NET.host||!G||!G.gid)return;const S=snap(),j=JSO
 function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d.gid!==G.gid)return;
  if(d.a==='next'){if(G.over){NET.nx.add(s);checkNext()}return}
  if(G.over)return;
- G.idl=G.idl||[];G.awp=G.awp||[];G.idl[s]=0;
+ G.idl=G.idl||[];G.awp=G.awp||[];
+ if(d.a==='away'){G.awp[s]=true;G.idl[s]=2;NET.last='';render();return}
+ G.idl[s]=0;
  if(d.a==='back'){G.awp[s]=false;if(G.turn===s&&!G.win){G.tl=LIM();G.lt=Date.now()}NET.last='';render();return}
  G.awp[s]=false;
  if(ANIM){setTimeout(()=>hAct(m),80);return}
@@ -980,6 +993,7 @@ function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d
   case'ty':ty(s);break}}
 const CD=id=>({id,s:id/13|0,r:id%13+1});
 function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
+ if(s<0&&Array.isArray(S.ou)&&S.ou.includes(String(SET.pid))){if(G)return;netLeave();NMSG='직접 나간 방에는 다시 들어갈 수 없어요';render();return}
  if(s<0){NMSG=S.ov?'판이 끝나면 빈자리에 들어가요. 잠시만 기다려 주세요':'이미 시작한 방이에요. 판이 끝나고 빈자리가 생기면 들어가요';if(!G)render();return}
  const kk=JSON.stringify(Object.assign({},S,{tl:0}));if(G&&G.gid===S.g&&NET.lk===kk){NET.S=S;G.tl=S.tl;G.lt=Date.now();return}NET.lk=kk;
  const n=S.n,Rt=a=>Array.from({length:n},(_,v)=>a[(v+s)%n]),rv=a=>(a-s+n)%n,old=G,fresh=!G||G.gid!==S.g;
@@ -989,7 +1003,7 @@ function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
   sc:Rt(S.sc),over:S.ov?{t:S.ov.t,sc:Rt(S.ov.sc),pen:Rt(S.ov.pen),ex:S.ov.ex?Rt(S.ov.ex):null,hula:!!S.ov.h}:null,log:[],tl:S.tl,lt:Date.now(),tt:S.ti,rfs:S.rf|0,pd:Rt(S.pd||[]).map(x=>!!x),awp:Rt(S.aw||[]).map(x=>!!x)};v.aw=!!v.awp[0];
  if(fresh){Object.assign(v,{sel:[],pin:new Set(),msg:'',quit:false,ord:[...v.hands[0]].sort(SET.sort==='n'?(a,b)=>a.r-b.r||a.s-b.s:(a,b)=>a.s-b.s||a.r-b.r).map(c=>c.id)});
   lastSig='';const N=v.hands.reduce((a,h)=>a+h.length,0);dealEnd=(DEALT0=Date.now())+DTOT+GR;snd('deal',N);mainPres()}
- else{for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc'])v[k]=old[k];
+ else{for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc','smode'])v[k]=old[k];
   if(v.over&&!old.over){v.ot=Date.now();v.cl=false;if(v.over.hula)setTimeout(()=>{if(G&&G.over)render()},2050)}
   const sg=g=>[g.tid,g.phase,g.turn,g.hands[0].length,g.melds.reduce((a,m)=>a+m.cards.length,0),g.win?1:0,g.over?1:0].join();if(old.pend&&sg(old)===sg(v))v.pend=old.pend;
   if(v.phase==='tq'&&old.phase!=='tq'&&v.tq){tyFx(v.turn,v.tq);v.tyl={p:v.turn,t:Date.now(),c:ct(v.tq)};if(v.turn===0)v.tkc=v.tq.id}
@@ -997,16 +1011,19 @@ function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
   const cnt=g=>g.melds.reduce((a,m)=>a+m.cards.length,0),tp=g=>g.disc.length?g.disc[g.disc.length-1].id:-1;
   if(cnt(v)>cnt(old))snd('reg');else if(tp(v)!==tp(old)&&tp(v)>=0&&v.phase==='draw')snd('dis')}
  NET.S=S;NET.pl=S.pl;saveRoom();G=v;render()}catch(e){console.error(e)}}
+function byeSeat(i){if(!G||i<1)return;G.lft=G.lft||[];if(G.lft[i])return;G.lft[i]=true;G.hu[i]=false;NET.pl[i]=null;if(NET.plan)NET.plan.pp[i]='';if(NET.gone)delete NET.gone[i];NET.nx&&NET.nx.delete(i);
+ lg(`${pn(i)} 방을 나갔어요 · 이번 판은 AI가 대신해요`);NET.last='';if(G.over)checkNext();render()}
 function takeover(){const S=NET.S;if(!S||!G||NET.host)return;const n=G.n,me=myPeer(),s=S.pl.indexOf(me);if(s<0)return;
  const Rt=a=>Array.from({length:n},(_,v)=>a[(v+s)%n]);
  NET.pl=Rt(S.pl);NET.plan={pl:NET.pl,hu:G.hu,nm:G.nm,av:G.av,pp:Rt(S.pp||[])};G.hu=NET.plan.hu;
  const oi=NET.pl.indexOf(NET.ep);
- NET.nx=new Set(G.rd||[]);NET.host=true;NET.ev=(S.ev||1)+1;NET.ep=me;NET.miss={};NET.gone={};if(oi>0){NET.gone[oi]=Date.now();lg(`${pn(oi)} 연결 끊김 · 두 턴 뒤 AI가 대신해요`)}NET.last='';G.win=null;G.quit=false;
+ NET.nx=new Set(G.rd||[]);NET.host=true;NET.ev=(S.ev||1)+1;NET.ep=me;NET.miss={};NET.gone={};if(oi>0){if(NET.out&&(NET.out.has(NET.ep)||NET.out.has(NET.plan.pp[oi])))byeSeat(oi);else{NET.gone[oi]=Date.now();lg(`${pn(oi)} 연결 끊김 · 두 턴 뒤 AI가 대신해요`)}}NET.last='';G.win=null;G.quit=false;
  if(G.over)G.over=G.over;render()}
 function candidate(){const S=NET.S;if(!S)return null;const ids=new Set(NET.r.peers().map(p=>p.peer));
  for(let i=0;i<S.pl.length;i++){const pe=S.pl[i];if(pe&&pe!==NET.ep&&S.hu[i]&&ids.has(pe))return pe}return null}
 function onMsg(m){const d=m.data;if(!NET||!d||typeof d!=='object'||(m.isMe&&m.sameTab))return;
  if(d.x==='chat'){if(G&&d.gid===G.gid){const q=seatOf(m.peer);if(q>0)showBub(q,String(d.k||''))}return}
+ if(d.x==='bye'){NET.out=NET.out||new Set();NET.out.add(String(d.pid||''));NET.out.add(m.peer);if(NET.host&&G)byeSeat(NET.pl.indexOf(m.peer));return}
  if(d.x==='act'){if(NET.host)hAct(m);return}
  if(d.x==='state'){if(NET.host)return;if(!(d.ev>NET.ev||(d.ev===NET.ev&&m.peer===NET.ep))||m.peer!==d.ep)return;NET.ev=d.ev;NET.ep=d.ep;NET.hl=0;applyState(d)}
  else if(d.x==='err'&&d.to===myPeer()&&G){if(NET)NET.lk='';toast(String(d.m||'').slice(0,80))}}
@@ -1023,7 +1040,7 @@ function netWatch(){if(!NET)return;const ids=new Set(NET.r.peers().map(p=>p.peer
   NET.pl.forEach((pe,i)=>{if(i<1||!G.hu[i])return;
    const gn=NET.gone[i];
    if(!gn){if(!pe||ids.has(pe))NET.miss[i]=0;else if((NET.miss[i]=(NET.miss[i]||0)+1)>=4){NET.gone[i]=Date.now();lg(`${pn(i)} 연결 끊김 · 두 턴 뒤 AI가 대신해요`);ch=true}return}
-   const pid=NET.plan.pp[i],q=pid&&NET.r.peers().find(x=>x.kind==='viewer'&&x.presence&&x.presence.pid===pid&&(x.peer===pe||!NET.pl.includes(x.peer)));
+   const pid=NET.plan.pp[i],q=pid&&!(NET.out&&NET.out.has(pid))&&NET.r.peers().find(x=>x.kind==='viewer'&&x.presence&&x.presence.pid===pid&&(x.peer===pe||!NET.pl.includes(x.peer)));
    if(q||(pe&&ids.has(pe))){if(q)NET.pl[i]=q.peer;delete NET.gone[i];(G.awp=G.awp||[])[i]=false;if(G.idl)G.idl[i]=0;NET.miss[i]=0;lg(`${pn(i)} 다시 돌아왔어요`);ch=true}
    else if(Date.now()-gn>1800000){G.hu[i]=false;(G.awp=G.awp||[])[i]=true;delete NET.gone[i];ch=true}});
   if(G.over)checkNext();
@@ -1040,6 +1057,7 @@ function multiHTML(){
    <small>숫자 5자리를 다 넣으면 바로 들어가요</small></section></div></div>`}
  if(!NET){const md=LMD,z=cfg.lsz,l=roomList(md).filter(x=>!z||x.rs===z);
   let back='';try{const b=JSON.parse(localStorage.getItem('hula.room')||'null');if(b&&Date.now()-b.ts<1800000)back=String(b.code).replace(/[^a-z0-9]/g,'')}catch(e){}
+  if(back&&BACKOK[back]!==true){if(BACKOK[back]===undefined)chkBack(back);back=''}
   return `<div class="scr lob">${BACK('home')}<h2>${md==='war'?'전투훌라':'일반훌라'} <small>${mdCnt(md)}명 참여 중</small></h2>${msg}
   <div class="row"><small>방 번호로 찾기</small><input class="in pw" id="lcd" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(LCODE)}" oninput="LCODE=this.value.replace(/[^0-9]/g,'').slice(0,6);this.value=LCODE"><button class="btn" onclick="joinCode(LCODE)">입장</button>${back?`<button class="btn warn" onclick="netJoin('${back}',null,true)">하던 방 #${back}</button>`:''}</div>
   <div class="row"><small>인원</small>${[[0,'2~4명'],[2,'2명'],[3,'3명'],[4,'4명']].map(([n,t])=>`<button class="btn${z===n?' on':''}" onclick="cfg.lsz=${n};render()">${t}</button>`).join('')}</div>
