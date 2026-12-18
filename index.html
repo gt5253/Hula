@@ -288,6 +288,8 @@ html,body,button{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .gcd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 8px #000a;font-weight:900;background:#0007;border-radius:16px;padding:10px 18px;white-space:nowrap}.gcd span{display:block;font-size:14px}.gcd b{display:block;font-size:44px;line-height:1.1;color:#ffd24a}
 .hbadge{display:inline-block;background:#ff5a62;color:#fff;font-weight:900;padding:1px 10px;border-radius:12px;margin-right:4px;animation:bpop .3s ease-out}
 .verTag{position:fixed;right:1px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font:600 9px/1 system-ui,sans-serif;letter-spacing:.5px;color:#fff;opacity:.45;pointer-events:none;z-index:99999;user-select:none}
+.nvb{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:60;background:#1d2b22;border:2px solid var(--gold);color:#fff;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 4px 14px #0008}.nvb .btn{padding:4px 10px;font-size:13px}
+.krm{color:var(--gold);font-weight:900;letter-spacing:.2em;font-size:14px;margin:-4px 0 4px}
 </style></head><body><div id="app"></div>
 <script>
 const S=['♠','♥','♦','♣'],R=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],FACE=['😎','🤖','👽','🦊'];
@@ -317,7 +319,8 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.7';
+const APP_VER='v1218.8';
+let SOFF=0;const sNow=()=>Date.now()+SOFF;let NEWV='';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -339,7 +342,7 @@ const I18N=(()=>{
   for(let c=n.firstChild;c;c=c.nextSibling)walk(c)}
  let mo=null;
  function start(){if(mo||!document.body)return;mo=new MutationObserver(ms=>{if(SET.lang==='ko')return;mo.disconnect();try{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(walk);else walk(m.target)}}catch(e){console.error(e)}mo.observe(document.body,OPT)});mo.observe(document.body,OPT)}
- function apply(){document.documentElement.lang=SET.lang;document.title=SET.lang==='ko'?'이지 고 훌라':tl('이지 고 훌라');start();if(SET.lang!=='ko'&&document.body)walk(document.body)}
+ function apply(){document.documentElement.lang=SET.lang;document.title=SET.lang==='ko'?'이지 고 훌라':'Easy Go Hula · K-Rummy';start();if(SET.lang!=='ko'&&document.body)walk(document.body)}
  return{tl,apply,start}})();
 const tl=I18N.tl;I18N.apply();
 
@@ -434,7 +437,7 @@ function snd(k,n){try{const a=ac();if(!a)return;const t=a.currentTime+0.02;
  else if(k==='dis'){[523,659,784,1047].forEach((f,i)=>{tone(a,t+i*.07,f,.28,'sine',.4);tone(a,t+i*.07,f*3,.06,'sine',.07)})}
 }catch(e){}}
 function turnSound(){if(!G||G.over)return;
- if(G.win){if(G.turn===0&&G.win.from!==0&&G.phase==='draw'){const d=G.win.t0+1500-Date.now();if(d>0){clearTimeout(DT);DT=setTimeout(()=>{if(G&&!G.over)turnSound()},d+30);return}}else return}
+ if(G.win){if(G.turn===0&&G.win.from!==0&&G.phase==='draw'){const d=G.win.t0+2000-Date.now();if(d>0){clearTimeout(DT);DT=setTimeout(()=>{if(G&&!G.over)turnSound()},d+30);return}}else return}
  if(Date.now()<dealEnd){clearTimeout(DT);DT=setTimeout(()=>{if(G&&!G.over)turnSound()},dealEnd-Date.now()+50);return}
  const sig=G.tid+':'+G.turn;if(sig===lastSig)return;lastSig=sig;snd(G.turn===0?'mine':'turn')}
 /* AI가 카드를 끌어다 놓는 장면 */
@@ -510,11 +513,15 @@ function giveUp(p){(G.pd=G.pd||[])[p]=1;const h=G.hands[p];h.splice(h.findIndex(
  for(let i=0;i<3;i++){refill();const c=G.deck.pop();if(c)h.push(c)}G.tid++;G.turn=G.back;G.phase='draw';G.tq=null;G.sel=[];G.msg=p===0?'벌칙으로 3장을 받았어요':'';lg(`${pn(p)} 땡큐 실패 · 3장 추가`);render()}
 
 /* ---------- 땡큐 ---------- */
-function openWin(from,card){clearWin();G.win={from,card,t0:Date.now()};const cand=[];
+function openWin(from,card){clearWin();G.tyc=null;G.win={from,card,t0:Date.now()};const cand=[];
  for(let k=1;k<G.n&&!TUTG;k++){const p=(from+k)%G.n;if(!isHu(p)&&meldWith([...G.hands[p],card],card))cand.push({p,d:1100+k*100})}
- cand.sort((a,b)=>a.d-b.d);const len=TUTG?(card.id===8?1e9:900):(from!==0||NET)?3000:(cand.length?cand[0].d+400:600);
- if(cand.length){const x=cand[0];WT1=setTimeout(()=>ty(x.p),x.d)}
- WT2=setTimeout(()=>{clearWin();if(G&&G.win){G.win=null;render()}},len)}
+ cand.sort((a,b)=>a.d-b.d);const len=TUTG?(card.id===8?1e9:900):(from!==0||NET)?4000:(cand.length?cand[0].d+400:600);
+ if(cand.length){const x=cand[0];WT1=setTimeout(()=>{if(NET&&G&&G.net)tyClaim(x.p,sNow());else ty(x.p)},x.d)}
+ WT2=setTimeout(()=>{if(G&&G.tyc)return;clearWin();if(G&&G.win){G.win=null;render()}},len)}
+function tyClaim(p,ts){if(!G||G.over||!G.win||p===G.win.from)return;const w=G.win,n=sNow();ts=Math.min(n,Math.max(n-800,+ts||n));
+ if(!G.tyc){G.tyc={c:w.card.id,l:[]};setTimeout(()=>{const q=G&&G.tyc;if(!q)return;G.tyc=null;if(!G.win||G.win.card.id!==q.c)return;
+  const f=G.win.from,o=x=>(x.p-f+G.n)%G.n;q.l.sort((a,b)=>a.ts-b.ts||o(a)-o(b));ty(q.l[0].p)},300)}
+ if(G.tyc.c===w.card.id&&!G.tyc.l.some(x=>x.p===p))G.tyc.l.push({p,ts})}
 function sayTy(){try{if(SET.mute)return;const a=ac();if(!a)return;const t=a.currentTime+.02,d=.3,n=Math.ceil(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(400,t+d);const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7,t+d*.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(out(a));s.start(t);
  tone(a,t+.2,880,.14,'triangle',.4,1000);tone(a,t+.34,660,.25,'triangle',.4,560)}catch(e){}}
@@ -544,7 +551,7 @@ function tyFx(p,card){sayTy();try{const src=document.getElementById('disc'),dst=
  g.style.transition='left .45s cubic-bezier(.2,.8,.3,1),top .45s cubic-bezier(.2,.8,.3,1),transform .45s';g.style.left=(b.left+b.width/2)+'px';g.style.top=(b.top+b.height/2)+'px';g.style.transform=`translate(-50%,-50%) ${rot} scale(.9)`;
  setTimeout(()=>{g.remove();const e=document.createElement('div');e.className='burst';e.style.left=(b.left+b.width/2)+'px';e.style.top=(b.top+b.height/2)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),700)},470);snd('reg')}catch(e){}}
 function ty(p){if(!G||G.over||!G.win||p===G.win.from)return;clearWin();const w=G.win;G.disc.pop();G.hands[p].push(w.card);
- tyFx(p,w.card);G.tyl={p,t:Date.now(),c:ct(w.card)};if(p===0)G.tkc=w.card.id;G.tid++;G.back=G.turn;G.turn=p;G.phase='tq';G.tq=w.card;G.win=null;G.sel=[];G.msg=p===0?'땡큐! 이 카드로 바로 등록하세요':'';lg(`${pn(p)} 땡큐! ${ct(w.card)}`);render()}
+ tyFx(p,w.card);G.tyl={p,t:Date.now(),c:ct(w.card)};if(p===0)G.tkc=w.card.id;G.tid++;G.back=G.turn;G.turn=p;G.phase='tq';G.tq=w.card;G.win=null;G.sel=[];G.msg=p===0?'땡큐! 이 카드로 바로 등록하세요':(G.typ===w.card.id?`${pn(p)} 님이 먼저 가져갔어요`:'');lg(`${pn(p)} 땡큐! ${ct(w.card)}`);render()}
 
 /* ---------- 사용자 동작 ---------- */
 function pick(id){if(!G||G.over)return;G.sel=G.sel.length===1&&G.sel[0]===id?[]:[id];G.msg='';render()}
@@ -655,11 +662,13 @@ function giveUpMe(){if(G){noAw()}if(mine()&&G.phase==='tq'){if(!tutOK('give'))re
 function goAway(){if(!G||G.over||G.tut)return;G.quit=false;G.aw=true;if(GST()){send({a:'away'});render();return}G.awp=G.awp||[];G.idl=G.idl||[];G.awp[0]=true;G.idl[0]=2;if(G.turn===0&&!G.win&&G.tl>.6)G.tl=.6;render()}
 function back(){if(!G)return;if(GST()){G.aw=false;send({a:'back'});return}noAw();G.tl=LIM();G.lt=Date.now();render()}
 function stop(){if(G){noAw()}if(!mine()||G.win)return;if(!tutOK('stop'))return;if(stopOk(0)){if(GST())send({a:'stop'});else fin('stop',0)}}
-function drawNow(){if(!G||G.tut||!mine()||!G.win||G.phase!=='draw'||G.win.from===0||Date.now()-(G.win.t0||0)<1400||G.pend)return;noAw();if(GST())return send({a:'sd'});clearWin();G.win=null;doDraw(0,false)}
-function tyMe(){if(G){noAw()}if(!tutOK('ty'))return;if(GST()){if(G&&G.win)send({a:'ty'})}else ty(0)}
+function drawNow(){if(!G||G.tut||!mine()||!G.win||G.phase!=='draw'||G.win.from===0||Date.now()-(G.win.t0||0)<1900||G.pend)return;noAw();if(GST())return send({a:'sd'});clearWin();G.win=null;doDraw(0,false)}
+function tyMe(){if(G){noAw()}if(!tutOK('ty'))return;if(!G)return;
+ if(!G.win){if(G.tyl&&G.tyl.p!==0&&Date.now()-G.tyl.t<2500&&G.phase==='tq'){G.msg=`${pn(G.tyl.p)} 님이 먼저 가져갔어요`;render()}return}
+ if(G.win.from!==0)G.typ=G.win.card.id;if(GST()){send({a:'ty',ts:sNow()})}else if(NET&&G.net)tyClaim(0,sNow());else ty(0)}
 function nextGame(){if(!GST())init(G.n,G.war,1)}
 /* ---------- AI ---------- */
-function auto(){clearTimeout(T);if(!G||G.over||G.win||isHu(G.turn)||GST()||ANIM||(G.quit&&!NET))return;T=setTimeout(aiStep,Math.max((G.phase==='draw'?1000:750)*SET.spd,dealEnd-Date.now()+300))}
+function auto(){clearTimeout(T);if(!G||G.over||G.win||isHu(G.turn)||GST()||ANIM||(G.quit&&!NET))return;T=setTimeout(aiStep,Math.max((G.phase==='draw'?1700:1300)*SET.spd,dealEnd-Date.now()+300))}
 function aiStep(){if(!G||G.over||G.win||isHu(G.turn)||GST()||ANIM||(G.quit&&!NET))return;const p=G.turn;
  if(TUTG){if(G.phase==='draw')return doDraw(p,false);const q=(TUTG.q&&TUTG.q[p])||[],id=q.length?q.shift():-1,c=G.hands[p].find(x=>x.id===id)||srt(G.hands[p]).slice(-1)[0];return doDis(p,c)}
  if(G.phase==='draw')aiDraw(p);else if(G.phase==='tq')aiTq(p);else aiPlay(p)}
@@ -687,7 +696,7 @@ function timeout(p){p=p||0;if(p===0)cleanup();
 function overTick(){if(G.tut||G.cl)return;const now=Date.now();if(!G.ot)G.ot=now;const e=document.getElementById('cdn');if(e)e.textContent=Math.max(0,10-Math.floor((now-G.ot)/1000));if(now-G.ot>=10000)closeSb()}
 function closeSb(){if(!G||!G.over||G.cl)return;G.cl=true;nextGame();if(G&&G.over)render()}
 function tick(){if(!G)return;if(G.over){overTick();return}const now=Date.now();
- if(G.win&&G.turn===0&&G.win.from!==0&&!G.win.sk&&now-(G.win.t0||0)>=1500){G.win.sk=1;render()}
+ if(G.win&&G.turn===0&&G.win.from!==0&&!G.win.sk&&now-(G.win.t0||0)>=2000){G.win.sk=1;render()}
  if(G.tyl&&!G.tyl.x&&now-G.tyl.t>=2600){G.tyl.x=1;render()}
  if(G.tt!==G.tid){G.tt=G.tid;G.tl=LIM();G.lt=now;G.wn=null;return}
  const dt=(now-G.lt)/1000;G.lt=now;{const gn=document.getElementById('gnum');if(gn){const gl=dealEnd-now;if(gl>0)gn.textContent=Math.ceil(gl/1000);else render()}}if(now<dealEnd||G.win||ANIM||(G.quit&&!NET)||!LIM0())return;G.tl-=dt;
@@ -784,7 +793,7 @@ function menuHTML(){
    <label>시작할 때 패 정렬</label><div class="row">${chips('sort',[['무늬순','s'],['숫자순','n']])}</div>
    <h3>언어</h3><div class="row">${LANGS.map(([k,n])=>`<button class="btn${SET.lang===k?' on':''}" onclick="setOpt('lang','${k}')">${n}</button>`).join('')}</div><h3>정보</h3><div class="row"><button class="btn" onclick="go('tut')">📖 튜토리얼 · 규칙</button><button class="btn warn" onclick="resetSet()">설정 초기화</button></div><small class="mu">훌라 프로토타입 v0.1</small></section></div></div>`;
  return `<div class="scr home"><button class="gear" onclick="go('settings')" title="설정" aria-label="설정">⚙</button><div class="chip" onclick="go('profile')"><div class="pv">${aSVG(SET.animal)}</div><div class="cn">${pn(0)}<small>${myPts().toLocaleString()}P</small></div></div><button class="tutb" onclick="go('tut')">📖 튜토리얼 · 규칙</button>
-  <div class="logo"><div class="fan"><i style="--r:-24deg;--x:-46px"><b>7</b>♣</i><i style="--r:-8deg;--x:-16px"><b>K</b><u>♥</u></i><i style="--r:8deg;--x:16px"><b>Q</b>♠</i><i style="--r:24deg;--x:46px"><b>A</b><u>♦</u></i></div><h1 class="sc"><span class="l1">이지-고</span><span class="l2">훌라</span></h1><p class="mu">쉽게 배우고, 함께 즐기는 카드게임</p></div>
+  <div class="logo"><div class="fan"><i style="--r:-24deg;--x:-46px"><b>7</b>♣</i><i style="--r:-8deg;--x:-16px"><b>K</b><u>♥</u></i><i style="--r:8deg;--x:16px"><b>Q</b>♠</i><i style="--r:24deg;--x:46px"><b>A</b><u>♦</u></i></div><h1 class="sc"><span class="l1">이지-고</span><span class="l2">훌라</span></h1>${SET.lang!=='ko'?'<p class="krm">K-RUMMY</p>':''}<p class="mu">쉽게 배우고, 함께 즐기는 카드게임</p></div>
   <div class="menu"><button class="btn go lg" onclick="go('single')">싱글플레이</button><div class="mi"><small>${mdCnt('war')}명 참여 중</small><button class="btn lg" onclick="goL('war')">전투훌라</button></div><div class="mi"><small>${mdCnt('norm')}명 참여 중</small><button class="btn lg" onclick="goL('norm')">일반훌라</button></div><button class="btn lg" onclick="go('secret')">🔒 비밀훌라</button></div></div>`}
 function placeTq(){if(!G||G.phase!=='tq'||G.turn!==0||!G.tq)return;const key=G.tq.id+':'+G.tid;if(G.tqP===key)return;G.tqP=key;
  const t=G.hands[0].find(c=>c.id===G.tq.id);if(!t)return;const by=new Map(G.hands[0].map(c=>[c.id,c]));
@@ -818,9 +827,9 @@ function render(){const A=document.getElementById('app');
  const thx=!!w&&w.from!==0&&!G.over;const tyb=thx?`<div class="bar"></div>`:'';
  const pend=!!G.pend,d=!my||!!w||pend,canD=!d&&ph==='draw',canS=!d&&(ph==='draw'||(G.first&&ph==='play'&&G.hands[0].length===8));
  const selAll=G.sel.length&&G.sel.every(i=>G.pin.has(i));
- let ab;const canSk0=!!w&&w.from!==0&&Date.now()-(w.t0||0)>=1500;
+ let ab;const canSk0=!!w&&w.from!==0&&Date.now()-(w.t0||0)>=2000;
  if(!G.over&&ph==='tq'&&my)ab=`<button class="btn go" style="grid-area:2/1" onclick="reg()">등록</button><button class="btn warn" style="grid-area:2/2" onclick="giveUpMe()">포기 +3장</button>`;
- else{const canSk=thx&&my&&!pend&&ph==='draw'&&!G.tut&&Date.now()-(w.t0||0)>=1500;
+ else{const canSk=thx&&my&&!pend&&ph==='draw'&&!G.tut&&Date.now()-(w.t0||0)>=2000;
   ab=`<button class="btn go" style="grid-area:2/1" onclick="reg()"${d||ph!=='play'?' disabled':''}>등록</button><button class="btn go${(canD||canSk)?' nd':''}" style="grid-area:2/2" onclick="${w?'drawNow()':'draw(0)'}"${(canD||canSk)?'':' disabled'}>＋ 뽑기</button><button class="btn go" style="grid-area:1/2" onclick="dis()"${d||ph!=='play'?' disabled':''}>버리기</button><button class="btn warn" style="grid-area:1/1" onclick="stop()"${!canS?' disabled':''}>스톱</button>`}
  const awv=(G.aw&&!G.over&&!G.tut)?`<div class="ov"><div class="panel"><div><b>💤 자리 비움</b></div><div style="font-size:13px;line-height:1.5">두 턴 동안 아무것도 안 해서 자리 비움으로 표시됐어요.<br>돌아올 때까지 AI가 대신 플레이해요.</div><div class="row"><button class="btn go" onclick="back()">복귀하기</button></div></div></div>`:'';
  const resB=false?`<div class="res"><div class="rt">${G.over.t}</div>${G.over.sc.map((v,p)=>`<div class="rr"><b>${pn(p)}</b><span class="rc">${srt(G.hands[p]).map(c=>cd(c,0,'sm')).join('')||'(없음)'}</span><span class="rx">${G.over.ex?G.over.ex[p]:''}</span></div>`).join('')}<div class="rbt"><button class="btn go" onclick="nextGame()">다음 판${NET?` (${rdCnt()}/${G.hu.filter(Boolean).length})`:''}</button><button class="btn" onclick="leave()">처음으로</button></div></div>`:'';
@@ -923,6 +932,8 @@ function makeFB(){
    join:null}}
  const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
  const sigOf2=R=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
+ const clk=()=>{const t0=Date.now();fetch(url('clk/'+me),{method:'PUT',body:JSON.stringify({'.sv':'timestamp'})}).then(r=>r.json()).then(v=>{const t1=Date.now();if(typeof v==='number'&&t1-t0<3000)SOFF=Math.round(v-(t0+t1)/2);fetch(url('clk/'+me),{method:'DELETE'}).catch(()=>{})}).catch(()=>{})};
+ setTimeout(clk,300);setInterval(clk,120000);
  const main=api(open('main'));
  main.join=async name=>{name=String(name).replace(/[^a-zA-Z0-9_-]/g,'');return api(open(name))};
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
@@ -937,7 +948,7 @@ let ROOMP=hasCl()?claude.use('room').then(r=>{ROOM=r;try{r.onPeers(()=>{if(!G&&!
 const mkCode=()=>String(100000+Math.floor(Math.random()*900000));
 const myPeer=()=>{const m=NET&&NET.r.peers().find(p=>p.isMe&&p.sameTab);return m&&m.peer};
 function uniq(ps){const by={};const out=[];ps.forEach(p=>{const k=p.presence&&p.presence.pid;if(!k){out.push(p);return}const o=by[k];if(!o||p.isMe||(!o.isMe&&(p.presence.t||0)>(o.presence.t||0)))by[k]=p});return out.concat(Object.values(by))}
-function members(){if(!NET)return[];return uniq(NET.r.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nm!=null)).sort((a,b)=>(a.presence.t||0)-(b.presence.t||0)||(a.peer<b.peer?-1:1))}
+function members(){if(!NET)return[];return uniq(NET.r.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nm!=null&&(p.presence.v||'')===APP_VER)).sort((a,b)=>(a.presence.t||0)-(b.presence.t||0)||(a.peer<b.peer?-1:1))}
 const roomPv=()=>{const p=members()[0];return !!(p&&p.presence.pv)};
 const SLD=v=>{v=String(v||'').replace(/[^pax]/g,'').slice(0,3);while(v.length<3)v+='x';return v};
 const roomOwn=()=>members().some(x=>x.presence.sl);
@@ -958,15 +969,17 @@ function claim(){if(!NET||G||NET.S)return;const ms=members(),me=ms.find(p=>p.isM
  if(me.presence.si!==si){try{NET.r.presence({si}).catch(()=>{})}catch(e){}}
  if(si<0&&ms[0].presence.rdy&&!NET.kk){NET.kk=1;setTimeout(()=>{if(!NET||G)return;if(!hasP(seatMap(),members().find(p=>p.isMe&&p.sameTab)))leaveNet('방장이 자리를 막아서 방에서 나왔어요')},600)}}
 function leaveNet(msg){clearWin();clearTimeout(T);const pv=NET&&roomPv();G=null;netLeave();SCR=pv?'secret':'lobby';NMSG=msg||'';STY=0;render()}
+function hostChg(){if(!NET||G)return;const h=members()[0];if(!h)return;const o=NET.hp;NET.hp=h.peer;if(!o||o===h.peer)return;
+ if(h.isMe&&h.sameTab){NET.rdy=0;try{NET.r.presence({rdy:0,si:null}).catch(()=>{})}catch(e){}NMSG=roomOwn()?'방장이 나가서 내가 방장이 됐어요 · 칸을 눌러 자리를 정할 수 있어요':'방장이 나가서 내가 방장이 됐어요'}else NMSG='방장이 바뀌었어요'}
 function mirror(){if(!NET||G)return;const h=members()[0];if(!h||h.isMe)return;const sl=h.presence.sl||null,pv=h.presence.pv?1:0;
  if(sl!==(NET.msl||null)||pv!==NET.mpv){NET.msl=sl;NET.mpv=pv;try{NET.r.presence({sl,pv}).catch(()=>{})}catch(e){}}}
 const roomMd=()=>{const p=members().find(x=>x.presence.md);return p?p.presence.md:(NET&&NET.md0)||'war'};
 function mainPres(){if(!ROOM)return;try{const w=NET&&!G&&!NET.S,ms=NET?members():[],pg=!!(NET&&NET.host&&G),op=(w||pg)&&!roomPv()&&ms.length>0;
  const ro=pg?(G.rf?G.rf.v.filter(Boolean).length:G.hu.filter((h,i)=>i>0&&G.lft&&G.lft[i]).length):op?freeSeats():0;
- ROOM.presence({md:NET?roomMd():null,rm:op&&(ro>0||pg)?NET.code:null,ro:op&&(ro>0||pg)?ro:null,rs:op?(pg?G.n:roomSz()):null,rc:op?(ms[0].presence.t||0):null,pg:op&&pg?1:null}).catch(()=>{})}catch(e){}}
+ ROOM.presence({v:APP_VER,md:NET?roomMd():null,rm:op&&(ro>0||pg)?NET.code:null,ro:op&&(ro>0||pg)?ro:null,rs:op?(pg?G.n:roomSz()):null,rc:op?(ms[0].presence.t||0):null,pg:op&&pg?1:null}).catch(()=>{})}catch(e){}}
 const mdCnt=md=>ROOM?uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.md===md)).length:0;
 function roomList(md){if(!ROOM)return[];const by={};
- uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&!p.isMe&&p.presence&&p.presence.md===md&&p.presence.rm&&(p.presence.ro>0||p.presence.pg))).forEach(p=>{const q=p.presence,c=String(q.rm).replace(/[^a-z0-9]/g,'');if(!c||(NET&&c===NET.code))return;const o=by[c];
+ uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&!p.isMe&&p.presence&&p.presence.md===md&&p.presence.v===APP_VER&&p.presence.rm&&(p.presence.ro>0||p.presence.pg))).forEach(p=>{const q=p.presence,c=String(q.rm).replace(/[^a-z0-9]/g,'');if(!c||(NET&&c===NET.code))return;const o=by[c];
   if(!o||q.pg||(!o.pg&&(q.rc||0)<o.rc))by[c]={c,rs:(q.rs|0)||4,ro:q.ro|0,rc:q.rc||q.t||0,pg:!!q.pg}});
  return Object.values(by).sort((a,b)=>(a.pg?1:0)-(b.pg?1:0)||a.rc-b.rc||(a.c<b.c?-1:1))}
 const BACKOK={};
@@ -988,8 +1001,8 @@ async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code
  if(!ROOM){NMSG=window.claude?'이 화면에서는 실시간 연결이 허용되지 않았어요 (두 번 시도했어요). 기여자 이상으로 공유됐는지, Claude에 로그인했는지 확인해 주세요':'이 화면에서는 실시간 기능을 쓸 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요';return render()}
  NMSG='방에 들어가는 중…';render();
  try{const r=await ROOM.join('h'+code);NET={host:false,code,r,gid:0,last:'',plan:null,un:[],pl:[],miss:{},hl:0,ev:0,ep:null,md0:md||null,rdy:0,drop:{},nx:new Set(),S:null,byCode:!!byCode,alone:0,priv:!!priv,lsz:cfg.lsz,msl:o.sl||null,mpv:priv?1:0};
-  NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;mirror();claim();mainPres();if(!G&&MS())render()}));
-  const pr={nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
+  NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;hostChg();mirror();claim();mainPres();if(!G&&MS())render()}));
+  const pr={v:APP_VER,nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
   await r.presence(pr);NMSG='';mainPres();saveRoom();render();
   if(!o.sl&&!o.chk){const me=NET;setTimeout(()=>{if(NET!==me||G||NET.S||members().length>1)return;ghostChk(me)},7000)}
   if(o.chk){const me=NET,c=o.chk;setTimeout(()=>{if(NET!==me||G)return;const ms=members();
@@ -997,11 +1010,18 @@ async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code
    else if(c==='jn'&&ms.length<=1&&!NET.S){netLeave();NMSG='방을 찾을 수 없어요. 번호를 확인해 주세요';render()}},6500)}}
  catch(e){NMSG='방에 들어가지 못했어요';NET=null;render()}}
 async function ghostChk(me){const u=FBURL+FBP+'rooms/h'+me.code+'/peers.json',id=me.r.id;
- const get=async()=>{try{const r=await fetch(u,{cache:'no-store'});const d=await r.json();const o={};if(d&&typeof d==='object')Object.keys(d).forEach(k=>{if(k!==id&&d[k])o[k]=d[k].h});return o}catch(e){return null}};
+ let ov=0;const get=async()=>{try{const r=await fetch(u,{cache:'no-store'});const d=await r.json();const o={};if(d&&typeof d==='object')Object.keys(d).forEach(k=>{if(k!==id&&d[k]){o[k]=d[k].h;const pv=d[k].p&&d[k].p.v;if(d[k].p&&d[k].p.nm!=null&&pv!==APP_VER)ov=1}});return o}catch(e){return null}};
  const a=await get();await new Promise(z=>setTimeout(z,4500));if(NET!==me||G||members().length>1)return;const b=await get();if(!a||!b)return;
  const live=Object.keys(b).some(k=>k in a&&a[k]!==b[k]);
+ if(live&&ov){netLeave();SCR=me.priv?'secret':'lobby';NMSG='이 방은 다른 버전이에요. 새 버전을 받은 뒤 다시 들어와 주세요';STY=0;render();return}
  if(live){try{me.r.wake&&me.r.wake()}catch(e){}return}
  netLeave();SCR=me.priv?'secret':'lobby';NMSG='방이 없어졌어요. 다른 방을 골라 주세요';STY=0;render()}
+async function chkVer(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.href.split('#')[0].split('?')[0]+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)NEWV=m[1]}catch(e){}}
+setTimeout(chkVer,8000);setInterval(chkVer,180000);
+function nvTick(){const A=document.getElementById('app');if(!A)return;let e=document.getElementById('nvb');const show=NEWV&&(!G||G.over)&&!(G&&G.tut);
+ if(!show){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='nvb';e.className='nvb';A.appendChild(e)}
+ const h=`새 버전 ${NEWV}이 나왔어요 <button class="btn go" onclick="location.reload()">새로 불러오기</button>`;if(e.dataset.v!==NEWV){e.dataset.v=NEWV;e.innerHTML=h}}
+setInterval(nvTick,1000);
 function netDiag(){if(!NET||!NET.r.diag)return'';const d=NET.r.diag();return `연결 ${d.es<50?'●':'○'} · 확인 ${d.lp<0?'-':d.lp+'초 전'} · 보임 ${d.a}명 / 서버 ${d.sn<0?'-':d.sn+'명'}`}
 setInterval(()=>{const e=document.getElementById('ndiag');if(e)e.textContent=netDiag()},2000);
 function netLeave(){if(!NET)return;const n=NET;NET=null;if(!G){try{localStorage.removeItem('hula.room')}catch(e){}}
@@ -1063,8 +1083,8 @@ function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d
   case'dis':{if(!t||G.phase!=='play')break;const c=cdf(d.id);if(c)doDis(s,c);break}
   case'stop':if(t&&stopOk(s))fin('stop',s);break;
   case'give':if(G.turn===s&&G.phase==='tq')giveUp(s);break;
-  case'sd':if(G.turn===s&&G.win&&G.phase==='draw'&&G.win.from!==s&&Date.now()-(G.win.t0||0)>=1200){clearWin();G.win=null;doDraw(s,false)}break;
-  case'ty':ty(s);break}}
+  case'sd':if(G.turn===s&&G.win&&G.phase==='draw'&&G.win.from!==s&&Date.now()-(G.win.t0||0)>=1700){clearWin();G.win=null;doDraw(s,false)}break;
+  case'ty':tyClaim(s,d.ts);break}}
 const CD=id=>({id,s:id/13|0,r:id%13+1});
 function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
  if(s<0&&Array.isArray(S.ou)&&S.ou.includes(String(SET.pid))){if(G)return;netLeave();NMSG='직접 나간 방에는 다시 들어갈 수 없어요';render();return}
@@ -1077,10 +1097,10 @@ function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
   sc:Rt(S.sc),over:S.ov?{t:S.ov.t,sc:Rt(S.ov.sc),pen:Rt(S.ov.pen),ex:S.ov.ex?Rt(S.ov.ex):null,hula:!!S.ov.h}:null,log:[],tl:S.tl,lt:Date.now(),tt:S.ti,rfs:S.rf|0,rfv:Array.isArray(S.rv)?Rt(S.rv).map(Boolean):null,pd:Rt(S.pd||[]).map(x=>!!x),awp:Rt(S.aw||[]).map(x=>!!x)};v.aw=!!v.awp[0];
  if(fresh){Object.assign(v,{sel:[],pin:new Set(),msg:'',quit:false,ord:[...v.hands[0]].sort(SET.sort==='n'?(a,b)=>a.r-b.r||a.s-b.s:(a,b)=>a.s-b.s||a.r-b.r).map(c=>c.id)});
   lastSig='';const N=v.hands.reduce((a,h)=>a+h.length,0);dealEnd=(DEALT0=Date.now())+DTOT+GR;snd('deal',N);mainPres()}
- else{for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc','smode'])v[k]=old[k];
+ else{for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc','smode','typ'])v[k]=old[k];
   if(v.over&&!old.over){v.ot=Date.now();v.cl=false;if(v.over.hula)setTimeout(()=>{if(G&&G.over)render()},2050)}
   const sg=g=>[g.tid,g.phase,g.turn,g.hands[0].length,g.melds.reduce((a,m)=>a+m.cards.length,0),g.win?1:0,g.over?1:0].join();if(old.pend&&sg(old)===sg(v))v.pend=old.pend;
-  if(v.phase==='tq'&&old.phase!=='tq'&&v.tq){tyFx(v.turn,v.tq);v.tyl={p:v.turn,t:Date.now(),c:ct(v.tq)};if(v.turn===0)v.tkc=v.tq.id}
+  if(v.phase==='tq'&&old.phase!=='tq'&&v.tq){tyFx(v.turn,v.tq);v.tyl={p:v.turn,t:Date.now(),c:ct(v.tq)};if(v.turn===0){v.tkc=v.tq.id;v.msg='땡큐! 이 카드로 바로 등록하세요'}else if(old.typ===v.tq.id)v.msg=`${(v.nm&&v.nm[v.turn])||pn(v.turn)} 님이 먼저 가져갔어요`}
   if(v.turn!==0)v.tkc=null;
   const cnt=g=>g.melds.reduce((a,m)=>a+m.cards.length,0),tp=g=>g.disc.length?g.disc[g.disc.length-1].id:-1;
   if(cnt(v)>cnt(old))snd('reg');else if(tp(v)!==tp(old)&&tp(v)>=0&&v.phase==='draw')snd('dis')}
