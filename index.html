@@ -317,7 +317,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.6';
+const APP_VER='v1218.7';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
 if(!SET.lang){const n=(navigator.language||'ko').toLowerCase();const k=['ko','ja','zh','fr','hi','ru','de','es'].find(x=>n.startsWith(x));SET.lang=k||'en'}
@@ -877,7 +877,7 @@ function makeFB(){
   const sigOf=()=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||alive(id)).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
   const chk=()=>{const s=sigOf();if(s!==R.sig){R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}})}};
   const hb=()=>{if(R.closed)return;R.hbn++;fetch(url('rooms/'+name+'/peers/'+me),{method:'PATCH',body:JSON.stringify({p:R.pres,h:R.hbn})}).catch(()=>{});
-   const now=Date.now();Object.keys(R.pt).forEach(id=>{if(id!==me&&now-(R.seen[id]||0)>60000){fetch(url('rooms/'+name+'/peers/'+id),{method:'DELETE'}).catch(()=>{});delete R.pt[id]}});chk()};
+   const now=Date.now();if(now-(R.lp||0)<8000&&now-(R.wk||0)>20000)Object.keys(R.pt).forEach(id=>{if(id!==me&&now-(R.seen[id]||0)>60000){fetch(url('rooms/'+name+'/peers/'+id),{method:'DELETE'}).catch(()=>{});delete R.pt[id]}});chk()};
   // 접속자 스트림
   R.l1=R.l2=Date.now();
   const onPt=(path,d,patch)=>{const before={};Object.keys(R.pt).forEach(id=>before[id]=R.pt[id]&&R.pt[id].h);
@@ -888,7 +888,7 @@ function makeFB(){
    es1.addEventListener('put',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,false)}catch(_){}});
    es1.addEventListener('patch',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,true)}catch(_){}});
    es1.addEventListener('keep-alive',()=>{R.l1=Date.now()})};mk1();
-  const poll1=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/peers'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};d[me]={p:R.pres,h:R.hbn};onPt('/',d,false)}).catch(()=>{})};
+  const poll1=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/peers'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};R.lp=Date.now();R.sn=Object.keys(d).filter(k=>k!==me).length;d[me]={p:R.pres,h:R.hbn};onPt('/',d,false)}).catch(()=>{})};
   // 메시지 스트림
   let first=true;
   R.done=new Set();R.old=null;
@@ -904,6 +904,7 @@ function makeFB(){
    es2.onopen=()=>{R.l2=Date.now();if(window.FBD)FBD.s2='연결됨'};es2.onerror=()=>{if(window.FBD)FBD.s2='끊김'}};mk2();
   const poll2=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/msgs'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};if(first){first=false;R.old=new Set(Object.keys(d));return}Object.keys(d).forEach(k=>deliver(k,d[k]))}).catch(()=>{})};
   R.timer=setInterval(hb,4000);R.timer2=setInterval(()=>{const n=Date.now();if(n-R.l1>45000){R.l1=n;mk1()}if(n-R.l2>45000){R.l2=n;mk2()}if(n-R.l2>6000)poll2();chk()},2000);R.timer3=setInterval(poll1,5000);
+  R.wake=()=>{if(R.closed)return;R.wk=Date.now();R.l1=R.l2=Date.now();mk1();mk2();hb();poll1();setTimeout(poll1,1500)};R.poll=poll1;
   R.pres=R.pres||{};setTimeout(hb,50);
   return R}
  function api(R){
@@ -918,11 +919,14 @@ function makeFB(){
     return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'PUT',body:JSON.stringify({p:n,h:R.hbn})}).then(()=>{})},
    emit(topic,data){if(window.FBD)FBD.tx++;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
    leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);clearInterval(R.timer3);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
+   id:me,wake(){R.wake()},diag(){const n=Date.now(),a=Object.keys(R.pt).filter(id=>id!==me&&n-(R.seen[id]||0)<14000).length;return{es:Math.round((n-R.l1)/1000),lp:R.lp?Math.round((n-R.lp)/1000):-1,a,sn:R.sn==null?-1:R.sn}},
    join:null}}
  const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
  const sigOf2=R=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
  const main=api(open('main'));
  main.join=async name=>{name=String(name).replace(/[^a-zA-Z0-9_-]/g,'');return api(open(name))};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
+ window.addEventListener('pageshow',()=>{Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
  window.addEventListener('pagehide',()=>{Object.keys(rooms).forEach(n=>{try{fetch(url('rooms/'+n+'/peers/'+me),{method:'DELETE',keepalive:true})}catch(e){}})});
  return main}
 window.FBD={rx:0,tx:0,s2:'…',v:'v3'};
@@ -987,10 +991,19 @@ async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code
   NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;mirror();claim();mainPres();if(!G&&MS())render()}));
   const pr={nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
   await r.presence(pr);NMSG='';mainPres();saveRoom();render();
+  if(!o.sl&&!o.chk){const me=NET;setTimeout(()=>{if(NET!==me||G||NET.S||members().length>1)return;ghostChk(me)},7000)}
   if(o.chk){const me=NET,c=o.chk;setTimeout(()=>{if(NET!==me||G)return;const ms=members();
    if(c==='mk'&&ms[0]&&!ms[0].isMe){netLeave();NMSG='이미 쓰고 있는 비밀번호예요. 다른 숫자로 만들어 주세요';render()}
    else if(c==='jn'&&ms.length<=1&&!NET.S){netLeave();NMSG='방을 찾을 수 없어요. 번호를 확인해 주세요';render()}},6500)}}
  catch(e){NMSG='방에 들어가지 못했어요';NET=null;render()}}
+async function ghostChk(me){const u=FBURL+FBP+'rooms/h'+me.code+'/peers.json',id=me.r.id;
+ const get=async()=>{try{const r=await fetch(u,{cache:'no-store'});const d=await r.json();const o={};if(d&&typeof d==='object')Object.keys(d).forEach(k=>{if(k!==id&&d[k])o[k]=d[k].h});return o}catch(e){return null}};
+ const a=await get();await new Promise(z=>setTimeout(z,4500));if(NET!==me||G||members().length>1)return;const b=await get();if(!a||!b)return;
+ const live=Object.keys(b).some(k=>k in a&&a[k]!==b[k]);
+ if(live){try{me.r.wake&&me.r.wake()}catch(e){}return}
+ netLeave();SCR=me.priv?'secret':'lobby';NMSG='방이 없어졌어요. 다른 방을 골라 주세요';STY=0;render()}
+function netDiag(){if(!NET||!NET.r.diag)return'';const d=NET.r.diag();return `연결 ${d.es<50?'●':'○'} · 확인 ${d.lp<0?'-':d.lp+'초 전'} · 보임 ${d.a}명 / 서버 ${d.sn<0?'-':d.sn+'명'}`}
+setInterval(()=>{const e=document.getElementById('ndiag');if(e)e.textContent=netDiag()},2000);
 function netLeave(){if(!NET)return;const n=NET;NET=null;if(!G){try{localStorage.removeItem('hula.room')}catch(e){}}
  try{n.un.forEach(u=>u());n.r.leave().catch(()=>{})}catch(e){}
  if(ROOM)try{ROOM.presence({md:null,rm:null,ro:null}).catch(()=>{})}catch(e){}}
@@ -1139,7 +1152,7 @@ function multiHTML(){
  return `<div class="wt"><div class="wseats">${[...sl].map(box).join('')}</div>
   <div class="wtb"><button class="btn back" onclick="netLeave();render()">← 나가기</button>
    <div class="wti">${pvR?'🔒 비밀방 · ':''}${md==='war'?'전투훌라':'일반훌라'}</div><div class="wcd">${pvR?'비밀번호':'방 번호'} <b>${esc(NET.code)}</b> <small>(${filled}/${sz})</small></div>
-   ${msg}<p class="mu">${hint}</p>${wait&&hz?`<p class="mu" style="color:var(--gold)">자리를 기다리는 사람 ${wait}명 · 준비하면 자리 없는 사람은 나가요</p>`:''}</div>
+   ${msg}<p class="mu">${hint}</p><p class="mu" id="ndiag" style="font-size:11px;opacity:.7">${netDiag()}</p>${wait&&hz?`<p class="mu" style="color:var(--gold)">자리를 기다리는 사람 ${wait}명 · 준비하면 자리 없는 사람은 나가요</p>`:''}</div>
   <div class="wbot">${host?`<div class="seat me"><div class="pv">${pv(host)}</div><b>${nm(host)}${host.presence.rdy?' ✔':''}</b><span class="st">${own?'방장':'참여자'}</span></div>`:''}
    <button class="btn${NET.rdy?' on':' go'} lg" onclick="netReady()"${hz&&sz<2&&!NET.rdy?' disabled':''}>${NET.rdy?'준비 취소':'준비'}</button></div></div>`}
 
