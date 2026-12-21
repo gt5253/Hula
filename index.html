@@ -291,6 +291,7 @@ html,body,button{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .nvb{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:60;background:#1d2b22;border:2px solid var(--gold);color:#fff;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 4px 14px #0008}.nvb .btn{padding:4px 10px;font-size:13px}
 .krm{color:var(--gold);font-weight:900;letter-spacing:.2em;font-size:14px;margin:-4px 0 4px}
 .tyb.gvb{background:#5a2a2a;border-color:#ff8a8a;font-size:14px;padding:4px 10px;line-height:1.15}
+#app .rack .card.pin{position:relative;overflow:visible}#app .rack .card.pin::after{content:'';position:absolute;left:6px;right:6px;bottom:3px;height:5px;border-radius:3px;background:var(--ok)}#app .rack .card.pin::before{content:'📌';position:absolute;top:-9px;right:-5px;font-size:15px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 </style></head><body><div id="app"></div>
 <script>
 const S=['♠','♥','♦','♣'],R=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],FACE=['😎','🤖','👽','🦊'];
@@ -320,7 +321,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1221.1';
+const APP_VER='v1221.2';
 let SOFF=0;const sNow=()=>Date.now()+SOFF;let NEWV='';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
