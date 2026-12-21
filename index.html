@@ -290,6 +290,7 @@ html,body,button{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .verTag{position:fixed;right:1px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font:600 9px/1 system-ui,sans-serif;letter-spacing:.5px;color:#fff;opacity:.45;pointer-events:none;z-index:99999;user-select:none}
 .nvb{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:60;background:#1d2b22;border:2px solid var(--gold);color:#fff;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 4px 14px #0008}.nvb .btn{padding:4px 10px;font-size:13px}
 .krm{color:var(--gold);font-weight:900;letter-spacing:.2em;font-size:14px;margin:-4px 0 4px}
+.tyb.gvb{background:#5a2a2a;border-color:#ff8a8a;font-size:14px;padding:4px 10px;line-height:1.15}
 </style></head><body><div id="app"></div>
 <script>
 const S=['♠','♥','♦','♣'],R=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],FACE=['😎','🤖','👽','🦊'];
@@ -319,7 +320,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1218.8';
+const APP_VER='v1221.1';
 let SOFF=0;const sNow=()=>Date.now()+SOFF;let NEWV='';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
@@ -569,7 +570,8 @@ function grpSel(id){const o=G.ord,i=o.indexOf(id);if(i<0)return;const by=new Map
 const compat=cs=>G&&G.smode==='n'?sameSet(cs):G&&G.smode==='s'?runOK(cs):(sameSet(cs)||runOK(cs));
 function grow(){if(!P||P.drag||P.mv)return;const o=G.ord,by=new Map(G.hands[0].map(c=>[c.id,c]));
  if(!P.lp){P.lp=true;P.a=P.b=o.indexOf(P.id);if(P.a<0)return;G.sel=[P.id];let gr=null;try{gr=handGroups(G.hands[0]).find(g=>g.some(c=>c.id===P.id))}catch(e){}
-  if(gr&&gr.length>=2){const st=sameSet(gr),sg=st?[...gr]:runSort(gr);P.gr=sg;P.ga=P.gb=sg.findIndex(c=>c.id===P.id);P.ro=!st&&P.ga>0}}
+  if(gr&&gr.length>=2){const st=sameSet(gr),sg=st?[...gr]:runSort(gr);P.gr=sg;P.ga=P.gb=sg.findIndex(c=>c.id===P.id);P.ro=!st&&P.ga>0&&P.ga<sg.length-1;
+   if(G.phase==='tq'&&G.tq&&sg.some(c=>c.id===G.tq.id)){P.ga=0;P.gb=sg.length-1;G.sel=[P.id,...sg.map(c=>c.id).filter(i=>i!==P.id)];paintSel();toast(`${G.sel.length}장 선택 · 등록을 누르세요`);try{navigator.vibrate&&SET.vib&&navigator.vibrate(20)}catch(e){}return}}}
  else if(P.gr){if(P.gb+1<P.gr.length)P.gb++;else if(P.ga>0&&!P.ro)P.ga--;else{toast(`${G.sel.length}장 선택 · 끌어다 놓거나 등록·붙이기를 누르세요`);return}G.sel=[P.id,...P.gr.slice(P.ga,P.gb+1).map(c=>c.id).filter(i=>i!==P.id)]}
  else{let ok=false;
   if(!P.fb){const seg=()=>o.slice(P.a,P.b+1).map(k=>by.get(k));
@@ -726,7 +728,7 @@ function aiPlay(p){const h=G.hands[p],ms=bestMelds(h,true);
 
 /* ---------- 정산 ---------- */
 function fin(kind,who){clearWin();clearTimeout(T);
- const s7=p=>(G.pd&&G.pd[p])||(kind==='stop'&&p===who),sc=G.hands.map((h,p)=>{const b=h.reduce((a,c)=>a+val(c)*(c.r===7&&s7(p)?2:1),0);return (hasReg(p)||!(G.pd&&G.pd[p]))?b:b*2});
+ const tp=p=>!!(G.pd&&G.pd[p]),sc=G.hands.map((h,p)=>{let b=h.reduce((a,c)=>a+val(c)*(c.r===7&&kind==='stop'&&p===who?2:1),0);if(tp(p)&&h.some(c=>c.r===7))b*=2;if(!hasReg(p)&&tp(p))b*=2;return b});
  const pen=Array(G.n).fill(0);let t;
  if(kind==='out'){sc.forEach((v,p)=>pen[p]=p===who?0:v);t=`${pn(who)}가 패를 모두 털었어요`}
  else if(sc.some((v,p)=>p!==who&&v<sc[who])){pen[who]=sc.reduce((a,b)=>a+b,0);t=`${pn(who)} 스톱 실패 · 전원의 점수를 떠안아요`}
@@ -734,7 +736,7 @@ function fin(kind,who){clearWin();clearTimeout(T);
  const hula=kind==='out'&&G.melds.filter(m=>m.o===who).every(m=>m.tid===G.tid);
  if(hula){pen.forEach((v,i)=>pen[i]=v*2);t='훌라! '+t+' · 점수 2배'}
  const ex=G.hands.map((h,p)=>{const raw=h.reduce((a,c)=>a+val(c),0),sv=h.filter(c=>c.r===7).length,d7=sv&&G.pd&&G.pd[p],nr=!hasReg(p)&&!!(G.pd&&G.pd[p]);
-  let a=[`손패 ${raw}점`];if(sv&&kind==='stop'&&p===who)a.push(`스톱할 때 7이 ${sv}장 있어서 +${sv*7}`);else if(d7)a.push(`차례가 지났는데 7이 ${sv}장 남아서 +${sv*7}`);if(nr)a.push(`등록을 한 번도 못 해서 ×2`);
+  let a=[`손패 ${raw}점`];if(sv&&kind==='stop'&&p===who)a.push(`스톱한 사람의 7은 14점이라 +${sv*7}`);if(d7)a.push(`차례가 지났는데 7이 남아서 ×2`);if(nr)a.push(`등록을 한 번도 못 해서 ×2`);
   let r;if(kind==='out')r=p===who?'패를 모두 털었어요':'';else if(pen[who]>0&&sc.some((v,q)=>q!==who&&v<sc[who]))r=p===who?`스톱했지만 더 낮은 사람이 있어서 전원의 점수를 떠안음`:'';else r=p===who?'스톱 성공':'';
   if(hula&&p!==who&&kind==='out')r+=' 훌라라서 ×2';
   return a.join(' · ')+' → '+sc[p]+'점'+(r?' · '+r:'')});
@@ -781,7 +783,7 @@ function menuHTML(){
   <li>일반훌라: 바로 앞 사람이 버린 패만 가져갈 수 있어요.</li>
   <li>전투훌라: 버린 패를 누구나 땡큐로 먼저 가져갈 수 있고, 바로 등록해야 해요. 못 하면 벌칙으로 3장을 받아요.</li>
   <li>스톱: 차례가 시작될 때 할 수 있어요. 더 낮은 점수가 있으면 스톱한 사람이 전원의 점수를 떠안아요.</li>
-  <li>점수: A=1, 2~10은 숫자, J=11·Q=12·K=13. K-A-2처럼 이어지는 런도 돼요. 무등록은 2배, 내 차례가 한 번이라도 지났는데 손에 남은 7은 2배예요.</li>
+  <li>점수: A=1, 2~10은 숫자, J=11·Q=12·K=13. K-A-2처럼 이어지는 런도 돼요. 7은 7점이고 스톱한 사람의 7만 14점이에요. 내 차례가 한 번이라도 지났는데 7이 남아 있으면 합계 ×2, 무등록도 ×2(겹쳐요)예요.</li>
   <li>훌라: 한 번에 손을 모두 털면 점수가 2배예요.</li>
   <li>조작: 카드를 탭하면 선택, 길게 누르면 이어지는 카드가 0.3초마다 추가로 선택돼요. 가운데로 끌어다 놓으면 등록돼요.</li></ul></div>`;
  if(SCR==='settings')return `<div class="scr big">${BACK('home')}<h2>설정</h2><div class="sgrid">
@@ -828,7 +830,7 @@ function render(){const A=document.getElementById('app');
  const pend=!!G.pend,d=!my||!!w||pend,canD=!d&&ph==='draw',canS=!d&&(ph==='draw'||(G.first&&ph==='play'&&G.hands[0].length===8));
  const selAll=G.sel.length&&G.sel.every(i=>G.pin.has(i));
  let ab;const canSk0=!!w&&w.from!==0&&Date.now()-(w.t0||0)>=2000;
- if(!G.over&&ph==='tq'&&my)ab=`<button class="btn go" style="grid-area:2/1" onclick="reg()">등록</button><button class="btn warn" style="grid-area:2/2" onclick="giveUpMe()">포기 +3장</button>`;
+ if(!G.over&&ph==='tq'&&my)ab=`<button class="btn go" style="grid-area:2/1" onclick="reg()">등록</button>`;
  else{const canSk=thx&&my&&!pend&&ph==='draw'&&!G.tut&&Date.now()-(w.t0||0)>=2000;
   ab=`<button class="btn go" style="grid-area:2/1" onclick="reg()"${d||ph!=='play'?' disabled':''}>등록</button><button class="btn go${(canD||canSk)?' nd':''}" style="grid-area:2/2" onclick="${w?'drawNow()':'draw(0)'}"${(canD||canSk)?'':' disabled'}>＋ 뽑기</button><button class="btn go" style="grid-area:1/2" onclick="dis()"${d||ph!=='play'?' disabled':''}>버리기</button><button class="btn warn" style="grid-area:1/1" onclick="stop()"${!canS?' disabled':''}>스톱</button>`}
  const awv=(G.aw&&!G.over&&!G.tut)?`<div class="ov"><div class="panel"><div><b>💤 자리 비움</b></div><div style="font-size:13px;line-height:1.5">두 턴 동안 아무것도 안 해서 자리 비움으로 표시됐어요.<br>돌아올 때까지 AI가 대신 플레이해요.</div><div class="row"><button class="btn go" onclick="back()">복귀하기</button></div></div></div>`:'';
@@ -837,7 +839,7 @@ function render(){const A=document.getElementById('app');
  const ov=hfx||awv||(G.over&&!G.cl?`<div class="ov"><div class="panel"><div>${G.over.hula?'<span class="hbadge">훌라!</span> ':''}<b>${G.over.t.replace(/^훌라!\s*/,'')}</b></div>${G.tut?`<div style="font-size:13px;line-height:1.5">${tl(TFINX())}</div>`:''}${G.over.sc.map((v,p)=>{const pe=G.over.pen[p];return `<div class="rs"><div class="rn ${pe>0?'win':pe<0?'bad':'zero'}">${pe>0?'+'+pe:pe<0?'-'+(-pe):'0'}</div><div class="rb"><b>${pn(p)}</b> <small>보유 ${G.sc[p]}점</small><div>${srt(G.hands[p]).map(c=>cd(c,0,'sm')).join('')||'(없음)'}</div></div><div class="rx">${G.over.ex?G.over.ex[p]:''}</div></div>`}).join('')}<div class="row">${G.tut?(TUTG&&TUTG.ls==='stop'?'<button class="btn go" onclick="tutEnd(false);startTut()">연습 1 · 기본 한 판</button>':'<button class="btn go" onclick="tutEnd(false);startTut2()">연습 2 · 스톱 배우기</button>')+'<button class="btn" onclick="tutEnd(true)">싱글플레이 시작</button>':`<button class="btn go" onclick="closeSb()">닫기 (<span id="cdn">${Math.max(0,10-Math.floor((Date.now()-(G.ot||Date.now()))/1000))}</span>)</button>`}<button class="btn" onclick="${G.tut?'tutEnd(false)':'leave()'}">나가기</button></div></div></div>`:'');
  A.innerHTML=`<div class="verIn g">${APP_VER}</div>${G.over&&(G.rf||G.rfs)?`<div class="rfb">빈자리를 채우는 중 · ${G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):G.rfs}초 뒤 다음 판을 시작해요</div>`:''}${by.t?`<div class="pt">${av(by.t)}</div>`:''}${by.l?`<div class="pl">${av(by.l)}</div>`:''}${by.r?`<div class="pr">${av(by.r)}</div>`:''}
  <div class="tb${G.over&&!G.tut?' fin':''}"><button class="btn mbtn" onclick="G.quit=true;render()">☰</button><div class="hd">${G.tut?tutBubble():`<span id="tmsg">${G.over&&G.cl&&NET?`다른 사람을 기다려요 (${rdCnt()}/${G.hu.filter(Boolean).length})`:(G.msg||'')}</span>`}</div>${tyb}${(!G.over&&!G.tut&&Date.now()>=DEALT0+DTOT&&Date.now()<dealEnd)?`<div class="gcd"><span>패 정리 시간</span><b id="gnum">${Math.max(1,Math.ceil((dealEnd-Date.now())/1000))}</b></div>`:''}${resB}
-  <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':''}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':'').replace(/^<(span|button) /,`<$1 data-cid="${top.id}"${FLY.has(top.id)?' style="visibility:hidden"':''} `):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
+  <div class="tbi"><div class="piles"><div class="deck">덱<b>${G.deck.length}</b></div><div id="disc" style="text-align:center;position:relative;margin-bottom:${G.war?44:0}px">${thx?'<button class="tyb" onclick="tyMe()">땡큐!</button>':(!G.over&&G.phase==='tq'&&mine()?'<button class="tyb gvb" onclick="giveUpMe()">포기<br>+3장</button>':'')}${top?cd(top,canD?'draw(1)':(thx?'tyMe()':''),w?'glow':'').replace(/^<(span|button) /,`<$1 data-cid="${top.id}"${FLY.has(top.id)?' style="visibility:hidden"':''} `):'<span class="card slot">버린 패</span>'}</div></div><div class="melds">${ms}</div></div></div>
  <div class="bt"><div class="me">${av(0)}</div><div class="tools"><button class="btn" onclick="sortHand('s')">무늬순</button><button class="btn" onclick="sortHand('n')">숫자순</button><button class="btn${selAll?' on':''}" onclick="togglePin()">${selAll?'고정 해제':'고정'}</button></div>
   <div class="rack${my?' turn':''}${my&&ph==='draw'&&!G.over&&!pend&&(!w||canSk0)?' dr':''}">${G.over?'':hd}</div><div class="acts">${ab}</div></div>${ov}${G.quit?`<div class="ov"><div class="panel"><div><b>게임을 그만할까요?</b></div><div class="mu">진행 중인 판은 저장되지 않아요.</div><div class="mu" style="margin-top:4px">배경</div>${bgPick()}<div class="mu" style="margin-top:4px">화면 스타일</div>${uiPick()}<div class="row"><button class="btn go" onclick="G.quit=false;render()">계속하기</button>${!G.tut&&!G.over?'<button class="btn" onclick="goAway()">💤 자리비움</button>':''}<button class="btn warn" onclick="leave()">그만하기</button></div></div></div>`:''}`;
  fit();fitMelds();regFx(R0);disFx(R0);if(P&&P.drag){document.querySelectorAll('.rack [data-id]').forEach(c=>{if(G.sel.includes(+c.dataset.id))c.classList.add('lift')});rcCalc()}chatUI();turnSound();auto();if(NET&&NET.host)bcast();if(TUTG)tutPost();if(G&&Date.now()<dealEnd){if(!G.dealt)dealFx();dealPost();clearTimeout(DR);DR=setTimeout(()=>{if(G)render()},(Date.now()<DEALT0+DTOT?DEALT0+DTOT:dealEnd)-Date.now()+40)}}
@@ -1199,9 +1201,9 @@ const TUTS=[
  {t:'카드 조작',b:['<b>탭</b> 카드 1장 선택 (다른 카드를 누르면 바뀌어요)','<b>길게 누르기</b> 이어지는 카드가 0.3초마다 하나씩 더 선택돼요','<b>드래그</b> 선택한 카드를 가운데로 끌면 등록, 다른 사람 멜드 위에 놓으면 붙이기, 버린 패 칸에 놓으면 버리기','먼저 직접 등록해야 다른 멜드에 붙일 수 있어요.'],d:()=>`👆 → ${mcs([[3,1],[4,1],[5,1]],';transform:translateY(-8px);background:#f6d86a')} → ⬆`},
  {t:'카드 정리 (무늬순·숫자순·고정)',b:['<b>무늬순</b> 같은 무늬로 이어지는 카드(런)를 찾아서 <b>맨 왼쪽</b>에 모아 줘요. 예) 4♥ 5♥ 6♥','<b>숫자순</b> 같은 숫자 카드(북)를 찾아서 <b>맨 왼쪽</b>에 모아 줘요. 예) 9♠ 9♦ 9♣','두 버튼을 번갈아 누르면 묶음이 바뀌어요. 길게 눌러 같이 선택되는 카드도 마지막에 누른 정렬을 따라가요.','<b>고정</b> 모으고 있는 카드를 선택하고 누르면 한 묶음으로 붙어서, 정렬해도 흩어지지 않아요. 다시 누르면 <b>고정 해제</b>예요.'],d:()=>`<span class="btn" style="padding:4px 8px">무늬순</span> <span class="btn" style="padding:4px 8px">숫자순</span> <span class="btn on" style="padding:4px 8px">고정</span>`},
  {t:'땡큐 (전투훌라)',b:['누가 버린 패든 <b>먼저 땡큐</b>를 누른 사람이 가져가요.','가져간 카드는 <b>바로 등록</b>해야 해요. 등록하지 못하면 포기하고 <b>벌칙으로 3장</b>을 받아요.','땡큐로 7을 가져왔다면 7 한 장이 아니라 777, 678처럼 <b>3장</b>으로 등록해야 해요.','일반훌라에서는 <b>바로 앞 사람</b>이 버린 패만 가져갈 수 있어요.'],d:()=>`${mc(10,2,';box-shadow:0 0 0 3px #ff9a3c')} <b style="color:var(--gold)">땡큐!</b>`},
- {t:'땡큐 시간은 3초',b:['카드가 버려지면 <b>3초</b> 동안 땡큐를 할 수 있어요.','<b>처음 1.5초</b>는 땡큐만 할 수 있어요. 다음 차례 사람도 아직 뽑기를 못 해요.','<b>뒤의 1.5초</b>는 다음 차례 사람의 <b>뽑기</b>와 다른 사람들의 <b>땡큐</b>가 경쟁해요. 먼저 누른 쪽이 가져가요.','3초가 지나면 땡큐는 끝나요.'],d:()=>`<div class="tybar"><span class="a">0~1.5초<br><b>땡큐만</b></span><span class="b">1.5~3초<br><b>뽑기 vs 땡큐</b></span></div>`},
- {t:'스톱',b:['스톱은 <b>내 차례가 시작될 때</b>(뽑기 전)만 누를 수 있어요.','누르면 판이 끝나고 모두 손에 남은 카드 점수를 세요.','<b>내가 제일 낮으면</b> 이겨서 다른 사람들 점수를 받아요.','<b>나보다 낮은 사람이 있으면 실패</b>예요. 다른 사람들 점수까지 <b>내가 전부 떠안아요</b>.','스톱한 사람 손에 7이 있으면 <b>장당 14점</b>이에요.'],d:()=>`<b style="font-size:22px">STOP</b> &nbsp; ${mcs([[1,3],[2,2],[3,1]])} = 6점`},
- {t:'점수 계산',b:['A=1, 2~10은 숫자 그대로, J=11·Q=12·K=13점이에요. <b>낮을수록 좋아요</b>.','손에 남은 <b>7</b>은 내 차례가 한 번이라도 지났으면 <b>장당 14점</b>이에요.','예) K·5·7이 남았으면 13 + 5 + 14 = <b>32점</b>','등록을 <b>하나도 못 했으면 ×2</b> → 64점 (내 차례가 한 번도 안 왔으면 ×2는 없어요)','누가 한 번에 손을 다 털어서 <b>훌라</b>로 이기면 다시 <b>×2</b>예요.'],d:()=>`${mcs([[13,0],[5,2],[7,3]])} = 32점`},
+ {t:'땡큐 시간은 4초',b:['카드가 버려지면 <b>4초</b> 동안 땡큐를 할 수 있어요.','<b>처음 2초</b>는 땡큐만 할 수 있어요. 다음 차례 사람도 아직 뽑기를 못 해요.','<b>뒤의 2초</b>는 다음 차례 사람의 <b>뽑기</b>와 다른 사람들의 <b>땡큐</b>가 경쟁해요. 먼저 누른 쪽이 가져가요.','4초가 지나면 땡큐는 끝나요.'],d:()=>`<div class="tybar"><span class="a">0~2초<br><b>땡큐만</b></span><span class="b">2~4초<br><b>뽑기 vs 땡큐</b></span></div>`},
+ {t:'스톱',b:['스톱은 <b>내 차례가 시작될 때</b>(뽑기 전)만 누를 수 있어요.','누르면 판이 끝나고 모두 손에 남은 카드 점수를 세요.','<b>내가 제일 낮으면</b> 이겨서 다른 사람들 점수를 받아요.','<b>나보다 낮은 사람이 있으면 실패</b>예요. 다른 사람들 점수까지 <b>내가 전부 떠안아요</b>.','스톱한 사람 손에 7이 있으면 <b>장당 14점</b>이에요. 스톱당한 사람의 7은 7점이에요.'],d:()=>`<b style="font-size:22px">STOP</b> &nbsp; ${mcs([[1,3],[2,2],[3,1]])} = 6점`},
+ {t:'점수 계산',b:['A=1, 2~10은 숫자 그대로, J=11·Q=12·K=13점이에요. <b>낮을수록 좋아요</b>.','<b>7</b>은 7점이에요. 내 차례가 한 번이라도 지났는데 7이 남아 있으면 <b>합계 ×2</b>예요.','예) K·5·7이 남았으면 13 + 5 + 7 = 25 → 7이 있어서 ×2 = <b>50점</b>','등록을 <b>하나도 못 했으면 또 ×2</b> → 100점 (내 차례가 한 번도 안 왔으면 두 ×2 모두 없어요)','누가 한 번에 손을 다 털어서 <b>훌라</b>로 이기면 다시 <b>×2</b>예요.'],d:()=>`${mcs([[13,0],[5,2],[7,3]])} = 25 ×2 = 50점`},
  {t:'포인트',b:['처음엔 <b>1,000P</b>로 시작해요. 게임 화면 이름 밑에 지금 포인트가 보여요.','판이 끝나면 진 사람은 자기 점수만큼 포인트를 <b>잃고</b>, 이긴 사람이 그걸 <b>모두 받아요</b>.','가진 포인트보다 더 잃지는 않아요.','포인트가 <b>0P</b>가 되면 그 판이 끝나고 방에서 나와요.'],d:()=>`<b style="font-size:20px;color:#6fb1ff">+120P</b> &nbsp; <b style="font-size:20px;color:#ff6b6b">-45P</b>`},
  {t:'친구와 함께',b:['<b>전투훌라·일반훌라</b>에서 인원을 고르고 <b>참여하기</b>를 누르면 빈자리 있는 방에 들어가요. 없으면 내가 방장이 돼요.','<b>방 만들기</b>를 누르면 방장이 돼요. 위의 칸 3개를 눌러 <b>✕(막기) · 참여자 · AI</b>로 정해요.','<b>🔒 비밀훌라</b>는 숫자 5자리 비밀번호를 아는 친구만 들어와요.','참여자 칸이 <b>다 차고 모두 준비</b>를 누르면 시작해요. 게임 중인 방도 빈자리가 있으면 들어가서 다음 판부터 같이 해요.'],d:()=>`<b style="font-size:20px;letter-spacing:.15em">🔒 1 2 3 4 5</b>`}
 ];
