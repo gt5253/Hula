@@ -291,7 +291,9 @@ html,body,button{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .nvb{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:60;background:#1d2b22;border:2px solid var(--gold);color:#fff;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 4px 14px #0008}.nvb .btn{padding:4px 10px;font-size:13px}
 .krm{color:var(--gold);font-weight:900;letter-spacing:.2em;font-size:14px;margin:-4px 0 4px}
 .tyb.gvb{background:#5a2a2a;border-color:#ff8a8a;font-size:14px;padding:4px 10px;line-height:1.15}
-#app .rack .card.pin{position:relative;overflow:visible}#app .rack .card.pin::after{content:'';position:absolute;left:6px;right:6px;bottom:3px;height:5px;border-radius:3px;background:var(--ok)}#app .rack .card.pin::before{content:'📌';position:absolute;top:-9px;right:-5px;font-size:15px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+#app .rack .card.pin{position:relative;overflow:visible}#app .rack .card.pin::after{content:'';position:absolute;left:6px;right:6px;bottom:3px;height:5px;border-radius:3px;background:var(--ok)}
+.sig{display:inline-flex;align-items:flex-end;gap:1px;height:11px;margin-right:3px;vertical-align:middle}.sig i{display:block;width:3px;background:#ffffff40;border-radius:1px}.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:11px}
+.sig.l3 i{background:#5fe08a}.sig.l2 i:nth-child(-n+2){background:#ffd24a}.sig.l1 i:nth-child(1){background:#ff6a6a}
 </style></head><body><div id="app"></div>
 <script>
 const S=['♠','♥','♦','♣'],R=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],FACE=['😎','🤖','👽','🦊'];
@@ -321,7 +323,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1221.2';
+const APP_VER='v1222.3';
 let SOFF=0;const sNow=()=>Date.now()+SOFF;let NEWV='';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
@@ -652,15 +654,17 @@ function attChk(p,i,c0){const cs=(Array.isArray(c0)?c0:[c0]).filter(Boolean);if(
  if(!G.melds.some(m=>m.o===p))return{e:'먼저 직접 등록해야 붙일 수 있어요'};
  const m=G.melds[i];if(!m||!okMeld([...m.cards,...cs],m.seven?1:3))return{e:'그 멜드에는 붙일 수 없어요'};return{}}
 function noAw(){if(G){G.idle=0;G.aw=false;if(G.idl)G.idl[0]=0;if(G.awp)G.awp[0]=false}}
+const gsig=g=>[g.turn,g.phase,g.hands[0].length,g.melds.length,g.melds.reduce((a,m)=>a+m.cards.length,0),g.disc.length].join('|');
+function optSig(){G.opt={s:gsig(G),t:Date.now()}}
 let PT=0;function send(d){G.sel=[];d.x='act';d.gid=G.gid;try{NET.r.emit('hula',d).catch(()=>{})}catch(e){}
- if(d.a!=='ty'&&d.a!=='next'&&d.a!=='back'){G.pend=1;clearTimeout(PT);PT=setTimeout(()=>{if(G&&G.pend){G.pend=0;if(NET)NET.lk='';render()}},2500);render()}}
-function draw(f){if(G){noAw()}if(!mine()||G.phase!=='draw'||G.win)return;if(!tutOK('draw',{f:!!f}))return;if(GST())return send({a:'draw',f:f?1:0});doDraw(0,f)}
+ if(d.a!=='ty'&&d.a!=='next'&&d.a!=='back'){G.pend=1;clearTimeout(PT);PT=setTimeout(()=>{if(G&&G.pend){G.pend=0;G.opt=null;if(NET){NET.lk='';if(NET.S&&!NET.host)applyState(NET.S)}render()}},2500);render()}}
+function draw(f){if(G){noAw()}if(!mine()||G.phase!=='draw'||G.win)return;if(!tutOK('draw',{f:!!f}))return;if(GST()){if(G.pend)return;optSig();if(!f&&G.deck.length){const c=G.deck.pop();G.hands[0].push(c);G.phase='play';snd('draw')}return send({a:'draw',f:f?1:0})}doDraw(0,f)}
 function reg(){if(G){noAw()}if(!mine()||G.phase==='draw')return;const cs=chosen(),k=regChk(0,cs);if(k.e)return note(k.e);if(!tutOK('reg',{ids:cs.map(c=>c.id)}))return;
- if(GST())return send({a:'reg',ids:cs.map(c=>c.id)});doReg(0,cs,k.solo)}
+ if(GST()){if(G.pend)return;optSig();const h=G.hands[0];G.melds.push({o:0,cards:cs,seven:!!k.solo,tid:G.tid});cs.forEach(c=>{const i=h.indexOf(c);if(i>=0)h.splice(i,1)});snd('reg');return send({a:'reg',ids:cs.map(c=>c.id)})}doReg(0,cs,k.solo)}
 function att(i){if(G){noAw()}if(!mine()||G.phase!=='play')return;const cs=chosen();if(!cs.length)return note('붙일 카드를 선택하세요');
- const k=attChk(0,i,cs);if(k.e)return note(k.e);if(!tutOK('att',{i,id:cs[0].id}))return;if(GST())return send({a:'att',i,ids:cs.map(c=>c.id)});doAttN(0,i,cs)}
+ const k=attChk(0,i,cs);if(k.e)return note(k.e);if(!tutOK('att',{i,id:cs[0].id}))return;if(GST()){if(G.pend)return;optSig();const h=G.hands[0],m=G.melds[i];if(m){m.cards=[...m.cards,...cs];cs.forEach(c=>{const j=h.indexOf(c);if(j>=0)h.splice(j,1)});snd('reg')}return send({a:'att',i,ids:cs.map(c=>c.id)})}doAttN(0,i,cs)}
 function dis(){if(G){noAw()}if(!mine()||G.phase!=='play')return;const cs=chosen();if(cs.length!==1)return note('버릴 카드 1장을 선택하세요');if(!tutOK('dis',{id:cs[0].id}))return;
- if(GST()){const c=cs[0],h=G.hands[0],i=h.indexOf(c);if(i>=0){h.splice(i,1);G.disc.push(c);snd('dis')}return send({a:'dis',id:c.id})}doDis(0,cs[0])}
+ if(GST()){if(G.pend)return;optSig();const c=cs[0],h=G.hands[0],i=h.indexOf(c);if(i>=0){h.splice(i,1);G.disc.push(c);G.tkc=null;snd('dis')}return send({a:'dis',id:c.id})}doDis(0,cs[0])}
 function giveUpMe(){if(G){noAw()}if(mine()&&G.phase==='tq'){if(!tutOK('give'))return;if(GST())send({a:'give'});else giveUp(0)}}
 function goAway(){if(!G||G.over||G.tut)return;G.quit=false;G.aw=true;if(GST()){send({a:'away'});render();return}G.awp=G.awp||[];G.idl=G.idl||[];G.awp[0]=true;G.idl[0]=2;if(G.turn===0&&!G.win&&G.tl>.6)G.tl=.6;render()}
 function back(){if(!G)return;if(GST()){G.aw=false;send({a:'back'});return}noAw();G.tl=LIM();G.lt=Date.now();render()}
@@ -749,7 +753,7 @@ function fin(kind,who){clearWin();clearTimeout(T);
 /* ---------- 화면 ---------- */
 const cd=(c,on,cls)=>`<${on?'button':'span'} class="card${c.s==1||c.s==2?' r':''}${cls?' '+cls:''}"${on?` onclick="${on}"`:''}>${R[c.r]}${S[c.s]}</${on?'button':'span'}>`;
 const srt=a=>[...a].sort((x,y)=>x.s-y.s||x.r-y.r);
-function av(p){if(G.over&&((G.rf&&G.rf.v[p])||(G.rfv&&G.rfv[p])))return `<div class="av vac" data-p="${p}"><div class="ring"><div class="face"></div></div><div class="avt"><div class="nm">빈자리</div></div></div>`;const on=p==G.turn&&!G.over;const so=false?`<div class="sco ${G.over.pen[p]>0?'bad':'ok'}">${G.over.pen[p]>0?'+'+G.over.pen[p]:'0'}</div>`:'';return `<div class="av${on?' turn':''}" data-p="${p}">${so}<div class="ring${on?' on':''}${on&&G.tl<=5?' low':''}" style="--p:${Math.max(0,G.tl/LIM()*100)}"><div class="face">${aSVG(G.av[p])}</div></div><div class="avt"><div class="nm">${pn(p)}${G.sc&&G.sc[p]!=null&&!G.tut?`<small class="pts">${Number(G.sc[p]).toLocaleString()}P</small>`:''}</div><div class="cn${G.hands[p].length<=2?' lo':''}">${G.hands[p].length}</div>${G.awp&&G.awp[p]?'<div class="tag aw">💤 자리비움</div>':p==G.turn&&!G.over?'<div class="tag">차례</div>':''}</div>${G.tyl&&G.tyl.p===p&&Date.now()-G.tyl.t<2600?`<div class="tyl">땡큐! ${G.tyl.c||''}</div>`:''}</div>`}
+function av(p){if(G.over&&((G.rf&&G.rf.v[p])||(G.rfv&&G.rfv[p])))return `<div class="av vac" data-p="${p}"><div class="ring"><div class="face"></div></div><div class="avt"><div class="nm">빈자리</div></div></div>`;const on=p==G.turn&&!G.over;const so=false?`<div class="sco ${G.over.pen[p]>0?'bad':'ok'}">${G.over.pen[p]>0?'+'+G.over.pen[p]:'0'}</div>`:'';return `<div class="av${on?' turn':''}" data-p="${p}">${so}<div class="ring${on?' on':''}${on&&G.tl<=5?' low':''}" style="--p:${Math.max(0,G.tl/LIM()*100)}"><div class="face">${aSVG(G.av[p])}</div></div><div class="avt"><div class="nm">${sigHTML(p)}${pn(p)}${G.sc&&G.sc[p]!=null&&!G.tut?`<small class="pts">${Number(G.sc[p]).toLocaleString()}P</small>`:''}</div><div class="cn${G.hands[p].length<=2?' lo':''}">${G.hands[p].length}</div>${G.awp&&G.awp[p]?'<div class="tag aw">💤 자리비움</div>':p==G.turn&&!G.over?'<div class="tag">차례</div>':''}</div>${G.tyl&&G.tyl.p===p&&Date.now()-G.tyl.t<2600?`<div class="tyl">땡큐! ${G.tyl.c||''}</div>`:''}</div>`}
 const go=s=>{SCR=s;NMSG='';RST=0;STY=0;render();if(MS()&&!ROOM)tryRoom()};
 const goL=md=>{LMD=md;go('lobby')};
 function leave(){clearWin();clearTimeout(T);if(NET&&G&&G.net){try{NET.r.emit('hula',{x:'bye',pid:SET.pid}).catch(()=>{})}catch(e){}}
@@ -870,37 +874,58 @@ function chatTog(){CH.open=!CH.open;chatUI()}
 function chatTab(t){CH.tab=t;chatUI()}
 function chatSay(k){const now=Date.now();if(CH.sw&&now-CH.sw<250)return;if(now-CH.last<1200)return;CH.last=now;CH.open=false;showBub(0,k);
  if(G&&G.net&&NET){try{NET.r.emit('hula',{x:'chat',k,gid:G.gid}).catch(()=>{})}catch(e){}}chatUI()}
+function seatPeer(p){if(!NET||!G||!G.net)return null;if(NET.host)return NET.pl[p]||null;const S=NET.S;if(!S||!S.pl)return null;const s=S.pl.indexOf(myPeer());return s<0?null:S.pl[(p+s)%G.n]||null}
+function sigHTML(p){try{if(!G||!G.net||!NET||!G.hu[p])return'';const pe=p===0?myPeer():seatPeer(p);if(!pe)return'';const rt=NET.r.rtOf?NET.r.rtOf(pe):0;if(!rt)return'';
+ const lv=rt<300?3:rt<700?2:1;return `<span class="sig l${lv}" title="${rt}ms"><i></i><i></i><i></i></span>`}catch(e){return''}}
 function seatOf(peer){const pl=(NET&&NET.pl&&NET.pl.length)?NET.pl:(NET&&NET.S&&NET.S.pl)||[];const me=myPeer(),i=pl.indexOf(peer),s=pl.indexOf(me);return(i<0||s<0||!G)?-1:(i-s+G.n)%G.n}
 
 /* ---------- 멀티플레이 (방 안에서는 모두 평등, 진행은 자동으로 정해진 한 명이 맡고 나가면 다음 사람이 이어받음) ---------- */
 /* ===== Firebase 실시간 어댑터 (Claude 밖 인터넷 주소에서 멀티플레이) ===== */
 const FBURL='https://dhgbbri-default-rtdb.firebaseio.com',FBP='/hula1/';
+const FBCFG={apiKey:"AIzaSyBTD1CdJdK-ZhaVsX6ooHyl_7voi_cWWMc",authDomain:"dhgbbri.firebaseapp.com",databaseURL:FBURL,projectId:"dhgbbri",storageBucket:"dhgbbri.firebasestorage.app",messagingSenderId:"292351480174",appId:"1:292351480174:web:2ed02862da77ad6734717f"};
+const FBSDK='https://www.gstatic.com/firebasejs/10.12.2/';
+/* 공식 Firebase 연결 도구: 한 번 연결해 두고 계속 주고받음, 끊기면 서버가 알아서 정리. 못 불러오면 예전 방식(REST)으로 */
+let FBS=null;
+function loadFB(ms){return Promise.race([(async()=>{const A=await import(FBSDK+'firebase-app.js'),D=await import(FBSDK+'firebase-database.js');const app=A.initializeApp(FBCFG),db=D.getDatabase(app);
+  D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>{const v=s.val();if(typeof v==='number')SOFF=Math.round(v)});
+  const c={ok:false};D.onValue(D.ref(db,'.info/connected'),s=>{c.ok=s.val()===true});FBS={D,db,c};return FBS})().catch(e=>{console.warn('Firebase SDK 불러오기 실패, REST로',e);return null}),
+ new Promise(r=>setTimeout(()=>r(null),ms))])}
 function makeFB(){
  const me=Math.random().toString(36).slice(2,10),rooms={};
+ const AW=(R,id)=>(R.pt[id]&&R.pt[id].k)?40000:14000;
  const aput=(t,path,d)=>{const ks=path.split('/').filter(Boolean);if(!ks.length)return d==null?{}:d;let o=t;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]]}const k=ks[ks.length-1];if(d==null)delete o[k];else o[k]=d;return t};
  const apatch=(t,path,d)=>{for(const k in d)aput(t,path+'/'+k,d[k]);return t};
  const url=(p,q)=>FBURL+FBP+p+'.json'+(q||'');
+ const SDK=FBS;
+ const W=(path,method,body)=>{if(SDK){const{D,db}=SDK,r=D.ref(db,FBP.replace(/^\/|\/$/g,'')+'/'+path);let pr;
+   if(method==='PUT')pr=D.set(r,body);else if(method==='PATCH')pr=D.update(r,body);else if(method==='DELETE')pr=D.remove(r);else{const k=D.push(r);return D.set(k,body).then(()=>({name:k.key}))}return pr.then(()=>null)}
+  return fetch(url(path),{method,body:body==null?undefined:JSON.stringify(body)}).then(r=>method==='POST'?r.json():null)};
  function open(name){
   if(rooms[name])return rooms[name];
   const R={name,closed:false,pt:{},seen:{},pres:{},hbn:0,sig:'',cbP:[],cbM:{},init:false};
   rooms[name]=R;
-  const alive=id=>Date.now()-(R.seen[id]||0)<14000;
+  const alive=id=>Date.now()-(R.seen[id]||0)<AW(R,id);
   const peersArr=()=>Object.keys(R.pt).filter(id=>id===me||alive(id)).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
   const sigOf=()=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||alive(id)).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
   const chk=()=>{const s=sigOf();if(s!==R.sig){R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}})}};
-  const hb=()=>{if(R.closed)return;R.hbn++;fetch(url('rooms/'+name+'/peers/'+me),{method:'PATCH',body:JSON.stringify({p:R.pres,h:R.hbn})}).catch(()=>{});
-   const now=Date.now();if(now-(R.lp||0)<8000&&now-(R.wk||0)>20000)Object.keys(R.pt).forEach(id=>{if(id!==me&&now-(R.seen[id]||0)>60000){fetch(url('rooms/'+name+'/peers/'+id),{method:'DELETE'}).catch(()=>{});delete R.pt[id]}});chk()};
+  const hb=()=>{if(R.closed)return;R.hbn++;const t0=Date.now();W('rooms/'+name+'/peers/'+me,'PATCH',{p:R.pres,h:R.hbn,t:{'.sv':'timestamp'},k:SDK?1:0,rt:R.rt|0}).then(()=>{const d=Date.now()-t0;R.rt=R.rt?Math.round(R.rt*.5+d*.5):d}).catch(()=>{});
+   const now=Date.now();if(now-(R.lp||0)<8000&&now-(R.wk||0)>20000)Object.keys(R.pt).forEach(id=>{if(id!==me&&now-(R.seen[id]||0)>60000){W('rooms/'+name+'/peers/'+id,'DELETE').catch(()=>{});delete R.pt[id]}});chk()};
   // 접속자 스트림
   R.l1=R.l2=Date.now();
   const onPt=(path,d,patch)=>{const before={};Object.keys(R.pt).forEach(id=>before[id]=R.pt[id]&&R.pt[id].h);
    if(patch)apatch(R.pt,path,d);else R.pt=aput(R.pt,path,d);
-   Object.keys(R.pt).forEach(id=>{if(id!==me&&(!(id in before)||before[id]!==(R.pt[id]&&R.pt[id].h)))R.seen[id]=(id in before)?Date.now():Date.now()-8000});
+   Object.keys(R.pt).forEach(id=>{if(id!==me&&(!(id in before)||before[id]!==(R.pt[id]&&R.pt[id].h))){const tt=R.pt[id]&&R.pt[id].t;R.seen[id]=(id in before)?Date.now():(typeof tt==='number'?Date.now()-Math.max(0,sNow()-tt):Date.now()-8000)}});
    Object.keys(R.seen).forEach(id=>{if(!R.pt[id])delete R.seen[id]});chk()};
-  const mk1=()=>{try{R.es1&&R.es1.close()}catch(_){}const es1=new EventSource(url('rooms/'+name+'/peers'));R.es1=es1;
+  R.j0=sNow();
+  if(SDK){const{D,db}=SDK,base=FBP.replace(/^\/|\/$/g,'')+'/rooms/'+name;R.sdk=1;R.uns=[];
+   R.uns.push(D.onValue(D.ref(db,base+'/peers'),sn=>{if(R.closed)return;R.l1=R.lp=Date.now();const d=sn.val()||{};R.sn=Object.keys(d).filter(k=>k!==me).length;d[me]={p:R.pres,h:R.hbn,k:SDK?1:0};onPt('/',d,false)}));
+   R.uns.push(D.onValue(D.ref(db,'.info/connected'),sn=>{if(sn.val()===true&&!R.closed){try{D.onDisconnect(D.ref(db,base+'/peers/'+me)).remove()}catch(e){}hb()}}));
+  }
+  const mk1=()=>{if(R.sdk)return;try{R.es1&&R.es1.close()}catch(_){}const es1=new EventSource(url('rooms/'+name+'/peers'));R.es1=es1;
    es1.addEventListener('put',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,false)}catch(_){}});
    es1.addEventListener('patch',e=>{R.l1=Date.now();try{const m=JSON.parse(e.data);onPt(m.path,m.data,true)}catch(_){}});
    es1.addEventListener('keep-alive',()=>{R.l1=Date.now()})};mk1();
-  const poll1=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/peers'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};R.lp=Date.now();R.sn=Object.keys(d).filter(k=>k!==me).length;d[me]={p:R.pres,h:R.hbn};onPt('/',d,false)}).catch(()=>{})};
+  const poll1=()=>{if(R.closed||R.sdk)return;fetch(url('rooms/'+name+'/peers'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};R.lp=Date.now();R.sn=Object.keys(d).filter(k=>k!==me).length;d[me]={p:R.pres,h:R.hbn,k:SDK?1:0};onPt('/',d,false)}).catch(()=>{})};
   // 메시지 스트림
   let first=true;
   R.done=new Set();R.old=null;
@@ -911,12 +936,14 @@ function makeFB(){
    if(m.path==='/'){if(first){first=false;R.old=new Set(Object.keys(m.data||{}));return}
     Object.keys(m.data||{}).forEach(k=>deliver(k,m.data[k]));return}
    const ks=m.path.split('/').filter(Boolean);if(ks.length===1)deliver(ks[0],m.data)}catch(_){}};
-  const mk2=()=>{try{R.es2&&R.es2.close()}catch(_){}const es2=new EventSource(url('rooms/'+name+'/msgs'));R.es2=es2;
+  if(SDK){const{D,db}=SDK,base=FBP.replace(/^\/|\/$/g,'')+'/rooms/'+name;first=false;R.old=new Set();
+   R.uns.push(D.onChildAdded(D.ref(db,base+'/msgs'),sn=>{if(R.closed)return;R.l2=Date.now();const v=sn.val();if(v&&typeof v.ts==='number'&&v.ts<R.j0-1500){R.old.add(sn.key);return}deliver(sn.key,v)}))}
+  const mk2=()=>{if(R.sdk)return;try{R.es2&&R.es2.close()}catch(_){}const es2=new EventSource(url('rooms/'+name+'/msgs'));R.es2=es2;
    es2.addEventListener('put',e=>{R.l2=Date.now();onMs(e)});es2.addEventListener('patch',e=>{R.l2=Date.now();onMs(e)});es2.addEventListener('keep-alive',()=>{R.l2=Date.now()});
    es2.onopen=()=>{R.l2=Date.now();if(window.FBD)FBD.s2='연결됨'};es2.onerror=()=>{if(window.FBD)FBD.s2='끊김'}};mk2();
-  const poll2=()=>{if(R.closed)return;fetch(url('rooms/'+name+'/msgs'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};if(first){first=false;R.old=new Set(Object.keys(d));return}Object.keys(d).forEach(k=>deliver(k,d[k]))}).catch(()=>{})};
-  R.timer=setInterval(hb,4000);R.timer2=setInterval(()=>{const n=Date.now();if(n-R.l1>45000){R.l1=n;mk1()}if(n-R.l2>45000){R.l2=n;mk2()}if(n-R.l2>6000)poll2();chk()},2000);R.timer3=setInterval(poll1,5000);
-  R.wake=()=>{if(R.closed)return;R.wk=Date.now();R.l1=R.l2=Date.now();mk1();mk2();hb();poll1();setTimeout(poll1,1500)};R.poll=poll1;
+  const poll2=()=>{if(R.closed||R.sdk)return;fetch(url('rooms/'+name+'/msgs'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(R.closed)return;d=(d&&typeof d==='object')?d:{};if(first){first=false;R.old=new Set(Object.keys(d));return}Object.keys(d).forEach(k=>deliver(k,d[k]))}).catch(()=>{})};
+  R.timer=setInterval(hb,SDK?15000:4000);R.timer2=setInterval(()=>{const n=Date.now();if(!R.sdk){if(n-R.l1>45000){R.l1=n;mk1()}if(n-R.l2>45000){R.l2=n;mk2()}if(n-R.l2>6000)poll2()}else R.lp=n;chk()},2000);R.timer3=setInterval(poll1,5000);
+  R.wake=()=>{if(R.closed)return;R.wk=Date.now();R.l1=R.l2=Date.now();if(R.sdk){try{SDK.D.goOnline(SDK.db)}catch(e){}hb();return}mk1();mk2();hb();poll1();setTimeout(poll1,1500)};R.poll=poll1;
   R.pres=R.pres||{};setTimeout(hb,50);
   return R}
  function api(R){
@@ -928,18 +955,20 @@ function makeFB(){
     R.pres=n;R.pt[me]=Object.assign(R.pt[me]||{},{p:n});R.seen[me]=Date.now();
     if(!ch)return Promise.resolve();
     R.sig='';const s=sigOf2(R);R.sig=s;R.cbP.slice().forEach(f=>{try{f()}catch(e){}});
-    return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'PUT',body:JSON.stringify({p:n,h:R.hbn})}).then(()=>{})},
-   emit(topic,data){if(window.FBD)FBD.tx++;return fetch(url('rooms/'+R.name+'/msgs'),{method:'POST',body:JSON.stringify({t:topic,d:JSON.stringify(data),f:me})}).then(r=>r.json()).then(j=>{if(j&&j.name)setTimeout(()=>fetch(url('rooms/'+R.name+'/msgs/'+j.name),{method:'DELETE'}).catch(()=>{}),8000)})},
-   leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);clearInterval(R.timer3);try{R.es1.close();R.es2.close()}catch(e){}delete rooms[R.name];return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
-   id:me,wake(){R.wake()},diag(){const n=Date.now(),a=Object.keys(R.pt).filter(id=>id!==me&&n-(R.seen[id]||0)<14000).length;return{es:Math.round((n-R.l1)/1000),lp:R.lp?Math.round((n-R.lp)/1000):-1,a,sn:R.sn==null?-1:R.sn}},
+    return W('rooms/'+R.name+'/peers/'+me,'PUT',{p:n,h:R.hbn,t:{'.sv':'timestamp'},k:SDK?1:0,rt:R.rt|0}).then(()=>{})},
+   emit(topic,data){if(window.FBD)FBD.tx++;return W('rooms/'+R.name+'/msgs','POST',{t:topic,d:JSON.stringify(data),f:me,ts:{'.sv':'timestamp'}}).then(j=>{if(j&&j.name)setTimeout(()=>W('rooms/'+R.name+'/msgs/'+j.name,'DELETE').catch(()=>{}),8000)})},
+   leave(){R.closed=true;clearInterval(R.timer);clearInterval(R.timer2);clearInterval(R.timer3);try{(R.uns||[]).forEach(u=>{try{u()}catch(e){}})}catch(e){}try{R.es1&&R.es1.close();R.es2&&R.es2.close()}catch(e){}delete rooms[R.name];
+    if(R.sdk){try{SDK.D.onDisconnect(SDK.D.ref(SDK.db,FBP.replace(/^\/|\/$/g,'')+'/rooms/'+R.name+'/peers/'+me)).cancel&&0}catch(e){}return W('rooms/'+R.name+'/peers/'+me,'DELETE').catch(()=>{})}
+    return fetch(url('rooms/'+R.name+'/peers/'+me),{method:'DELETE',keepalive:true}).then(()=>{})},
+   id:me,rtOf(id){return id===me?(R.rt|0):((R.pt[id]&&R.pt[id].rt)|0)},wake(){R.wake()},diag(){const n=Date.now(),a=Object.keys(R.pt).filter(id=>id!==me&&n-(R.seen[id]||0)<AW(R,id)).length;return{es:Math.round((n-R.l1)/1000),lp:R.lp?Math.round((n-R.lp)/1000):-1,a,sn:R.sn==null?-1:R.sn}},
    join:null}}
- const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
- const sigOf2=R=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<14000).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
+ const peersArr2=R=>Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<AW(R,id)).map(id=>({peer:id,kind:'viewer',isMe:id===me,sameTab:id===me,presence:(R.pt[id]&&R.pt[id].p)||{}}));
+ const sigOf2=R=>JSON.stringify(Object.keys(R.pt).filter(id=>id===me||Date.now()-(R.seen[id]||0)<AW(R,id)).sort().map(id=>[id,(R.pt[id]&&R.pt[id].p)||{}]));
  const clk=()=>{const t0=Date.now();fetch(url('clk/'+me),{method:'PUT',body:JSON.stringify({'.sv':'timestamp'})}).then(r=>r.json()).then(v=>{const t1=Date.now();if(typeof v==='number'&&t1-t0<3000)SOFF=Math.round(v-(t0+t1)/2);fetch(url('clk/'+me),{method:'DELETE'}).catch(()=>{})}).catch(()=>{})};
- setTimeout(clk,300);setInterval(clk,120000);
+ if(!SDK){setTimeout(clk,300);setInterval(clk,120000)}
  const main=api(open('main'));
  main.join=async name=>{name=String(name).replace(/[^a-zA-Z0-9_-]/g,'');return api(open(name))};
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{handOff()}catch(e){}}if(document.visibilityState==='visible')Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
  window.addEventListener('pageshow',()=>{Object.keys(rooms).forEach(n=>{try{rooms[n].wake()}catch(e){}})});
  window.addEventListener('pagehide',()=>{Object.keys(rooms).forEach(n=>{try{fetch(url('rooms/'+n+'/peers/'+me),{method:'DELETE',keepalive:true})}catch(e){}})});
  return main}
@@ -947,7 +976,7 @@ window.FBD={rx:0,tx:0,s2:'…',v:'v3'};
 const hasCl=()=>!!(window.claude&&claude.use);
 let FBM=null;const fbRoom=()=>{if(!FBM){try{FBM=makeFB()}catch(e){FBM=null}}return FBM};
 
-let ROOMP=hasCl()?claude.use('room').then(r=>{ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render();return r}).catch(()=>null):Promise.resolve(fbRoom()).then(r=>{ROOM=r;if(r){try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return r});
+let ROOMP=hasCl()?claude.use('room').then(r=>{ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render();return r}).catch(()=>null):loadFB(3000).then(()=>fbRoom()).then(r=>{ROOM=r;if(r){try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return r});
 const mkCode=()=>String(100000+Math.floor(Math.random()*900000));
 const myPeer=()=>{const m=NET&&NET.r.peers().find(p=>p.isMe&&p.sameTab);return m&&m.peer};
 function uniq(ps){const by={};const out=[];ps.forEach(p=>{const k=p.presence&&p.presence.pid;if(!k){out.push(p);return}const o=by[k];if(!o||p.isMe||(!o.isMe&&(p.presence.t||0)>(o.presence.t||0)))by[k]=p});return out.concat(Object.values(by))}
@@ -997,7 +1026,7 @@ async function autoMatch(md){if(NET)return;const z=cfg.lsz,r=roomList(md).filter
 function makeRoom(md){if(NET)return;const z=cfg.lsz||4;netJoin(mkCode(),md,true,false,{sl:'ppp'.slice(0,z-1)})}
 function makeSecret(){const c=(SPW||'').replace(/[^0-9]/g,'');if(c.length!==5){NMSG='비밀번호 숫자 5자리를 입력하세요';return render()}netJoin(c,SMD,true,true,{sl:'xxx',chk:'mk'})}
 function joinCode(v,secret){const c=String(v||'').replace(/[^0-9]/g,'');if(c.length!==(secret?5:6)){NMSG=secret?'비밀번호 숫자 5자리를 입력하세요':'방 번호 6자리를 입력하세요';return render()}netJoin(c,null,true,false,{chk:'jn'})}
-function tryRoom(){if(!hasCl()){const r=fbRoom();if(r&&!ROOM){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return Promise.resolve(r)}return hasCl()?claude.use('room').then(r=>{if(r){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render()}return r}).catch(()=>null):Promise.resolve(null)}
+function tryRoom(){if(!hasCl()){return Promise.resolve(ROOMP).then(()=>{const r=fbRoom();if(r&&!ROOM){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return r})}return hasCl()?claude.use('room').then(r=>{if(r){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render()}return r}).catch(()=>null):Promise.resolve(null)}
 async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code=(code||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  if(code.length<4){NMSG='방 번호를 입력하세요';return render()}
  if(!ROOM){NMSG='실시간 연결 확인 중… (최대 12초)';render();ROOM=await Promise.race([ROOMP,new Promise(r=>setTimeout(()=>r(null),12000))]);if(!ROOM){NMSG='다시 연결하는 중… (최대 12초)';render();ROOM=await Promise.race([tryRoom(),new Promise(r=>setTimeout(()=>r(null),12000))])}NMSG=''}
@@ -1006,7 +1035,7 @@ async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code
  try{const r=await ROOM.join('h'+code);NET={host:false,code,r,gid:0,last:'',plan:null,un:[],pl:[],miss:{},hl:0,ev:0,ep:null,md0:md||null,rdy:0,drop:{},nx:new Set(),S:null,byCode:!!byCode,alone:0,priv:!!priv,lsz:cfg.lsz,msl:o.sl||null,mpv:priv?1:0};
   NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;hostChg();mirror();claim();mainPres();if(!G&&MS())render()}));
   const pr={v:APP_VER,nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
-  await r.presence(pr);NMSG='';mainPres();saveRoom();render();
+  const pw=r.presence(pr);NMSG='';mainPres();render();await pw;mainPres();saveRoom();render();
   if(!o.sl&&!o.chk){const me=NET;setTimeout(()=>{if(NET!==me||G||NET.S||members().length>1)return;ghostChk(me)},7000)}
   if(o.chk){const me=NET,c=o.chk;setTimeout(()=>{if(NET!==me||G)return;const ms=members();
    if(c==='mk'&&ms[0]&&!ms[0].isMe){netLeave();NMSG='이미 쓰고 있는 비밀번호예요. 다른 숫자로 만들어 주세요';render()}
@@ -1025,7 +1054,7 @@ function nvTick(){const A=document.getElementById('app');if(!A)return;let e=docu
  if(!show){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='nvb';e.className='nvb';A.appendChild(e)}
  const h=`새 버전 ${NEWV}이 나왔어요 <button class="btn go" onclick="location.reload()">새로 불러오기</button>`;if(e.dataset.v!==NEWV){e.dataset.v=NEWV;e.innerHTML=h}}
 setInterval(nvTick,1000);
-function netDiag(){if(!NET||!NET.r.diag)return'';const d=NET.r.diag();return `연결 ${d.es<50?'●':'○'} · 확인 ${d.lp<0?'-':d.lp+'초 전'} · 보임 ${d.a}명 / 서버 ${d.sn<0?'-':d.sn+'명'}`}
+function netDiag(){if(!NET||!NET.r.diag)return'';const d=NET.r.diag();return `${FBS?'⚡':'REST'} 연결 ${d.es<50?'●':'○'} · 확인 ${d.lp<0?'-':d.lp+'초 전'} · 보임 ${d.a}명 / 서버 ${d.sn<0?'-':d.sn+'명'}`}
 setInterval(()=>{const e=document.getElementById('ndiag');if(e)e.textContent=netDiag()},2000);
 function netLeave(){if(!NET)return;const n=NET;NET=null;if(!G){try{localStorage.removeItem('hula.room')}catch(e){}}
  try{n.un.forEach(u=>u());n.r.leave().catch(()=>{})}catch(e){}
@@ -1100,7 +1129,8 @@ function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
   sc:Rt(S.sc),over:S.ov?{t:S.ov.t,sc:Rt(S.ov.sc),pen:Rt(S.ov.pen),ex:S.ov.ex?Rt(S.ov.ex):null,hula:!!S.ov.h}:null,log:[],tl:S.tl,lt:Date.now(),tt:S.ti,rfs:S.rf|0,rfv:Array.isArray(S.rv)?Rt(S.rv).map(Boolean):null,pd:Rt(S.pd||[]).map(x=>!!x),awp:Rt(S.aw||[]).map(x=>!!x)};v.aw=!!v.awp[0];
  if(fresh){Object.assign(v,{sel:[],pin:new Set(),msg:'',quit:false,ord:[...v.hands[0]].sort(SET.sort==='n'?(a,b)=>a.r-b.r||a.s-b.s:(a,b)=>a.s-b.s||a.r-b.r).map(c=>c.id)});
   lastSig='';const N=v.hands.reduce((a,h)=>a+h.length,0);dealEnd=(DEALT0=Date.now())+DTOT+GR;snd('deal',N);mainPres()}
- else{for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc','smode','typ'])v[k]=old[k];
+ else{if(old.opt&&Date.now()-old.opt.t<2500&&gsig(v)===old.opt.s&&!v.over){NET.S=S;NET.lk='';old.tl=S.tl;old.lt=Date.now();return}
+  for(const k of['sel','ord','pin','msg','quit','dealt','tyl','cl','ot','tkc','recd','lvc','smode','typ'])v[k]=old[k];
   if(v.over&&!old.over){v.ot=Date.now();v.cl=false;if(v.over.hula)setTimeout(()=>{if(G&&G.over)render()},2050)}
   const sg=g=>[g.tid,g.phase,g.turn,g.hands[0].length,g.melds.reduce((a,m)=>a+m.cards.length,0),g.win?1:0,g.over?1:0].join();if(old.pend&&sg(old)===sg(v))v.pend=old.pend;
   if(v.phase==='tq'&&old.phase!=='tq'&&v.tq){tyFx(v.turn,v.tq);v.tyl={p:v.turn,t:Date.now(),c:ct(v.tq)};if(v.turn===0){v.tkc=v.tq.id;v.msg='땡큐! 이 카드로 바로 등록하세요'}else if(old.typ===v.tq.id)v.msg=`${(v.nm&&v.nm[v.turn])||pn(v.turn)} 님이 먼저 가져갔어요`}
@@ -1116,14 +1146,19 @@ function takeover(){const S=NET.S;if(!S||!G||NET.host)return;const n=G.n,me=myPe
  const oi=NET.pl.indexOf(NET.ep);
  NET.nx=new Set(G.rd||[]);NET.host=true;NET.ev=(S.ev||1)+1;NET.ep=me;NET.miss={};NET.gone={};if(oi>0){if(NET.out&&(NET.out.has(NET.ep)||NET.out.has(NET.plan.pp[oi])))byeSeat(oi);else{NET.gone[oi]=Date.now();lg(`${pn(oi)} 연결 끊김 · 두 턴 뒤 AI가 대신해요`)}}NET.last='';G.win=null;G.quit=false;
  if(G.over)G.over=G.over;render()}
+function handOff(){if(!NET||!NET.host||!G||!G.net||G.tut)return;const ids=new Set(NET.r.peers().map(p=>p.peer));let to=null;
+ for(let i=1;i<NET.pl.length;i++){const pe=NET.pl[i];if(pe&&G.hu[i]&&!(NET.gone&&NET.gone[i])&&!(G.awp&&G.awp[i])&&ids.has(pe)){to=pe;break}}if(!to)return;
+ const S=snap();S.x='state';S.tl=Math.round(G.tl*10)/10;try{NET.r.emit('hula',{x:'hand',to,S}).catch(()=>{})}catch(e){}
+ clearTimeout(T);clearWin();NET.host=false;NET.S=S;NET.ep=to;NET.ev=S.ev;NET.hl=0;NET.lk='';G.pend=0}
 function candidate(){const S=NET.S;if(!S)return null;const ids=new Set(NET.r.peers().map(p=>p.peer));
  for(let i=0;i<S.pl.length;i++){const pe=S.pl[i];if(pe&&pe!==NET.ep&&S.hu[i]&&ids.has(pe))return pe}return null}
 function onMsg(m){const d=m.data;if(!NET||!d||typeof d!=='object'||(m.isMe&&m.sameTab))return;
  if(d.x==='chat'){if(G&&d.gid===G.gid){const q=seatOf(m.peer);if(q>0)showBub(q,String(d.k||''))}return}
  if(d.x==='bye'){NET.out=NET.out||new Set();NET.out.add(String(d.pid||''));NET.out.add(m.peer);if(NET.host&&G)byeSeat(NET.pl.indexOf(m.peer));return}
  if(d.x==='act'){if(NET.host)hAct(m);return}
+ if(d.x==='hand'){if(NET.host||d.to!==myPeer()||!d.S||!G)return;if(d.S.ev<NET.ev)return;NET.ev=d.S.ev;NET.ep=d.S.ep;NET.lk='';applyState(d.S);NET.S=d.S;takeover();return}
  if(d.x==='state'){if(NET.host)return;if(!(d.ev>NET.ev||(d.ev===NET.ev&&m.peer===NET.ep))||m.peer!==d.ep)return;NET.ev=d.ev;NET.ep=d.ep;NET.hl=0;applyState(d)}
- else if(d.x==='err'&&d.to===myPeer()&&G){if(NET)NET.lk='';toast(String(d.m||'').slice(0,80))}}
+ else if(d.x==='err'&&d.to===myPeer()&&G){if(NET){NET.lk='';if(G.opt){G.opt=null;G.pend=0;if(NET.S&&!NET.host)applyState(NET.S)}}toast(String(d.m||'').slice(0,80))}}
 function netWatch(){if(!NET)return;const ids=new Set(NET.r.peers().map(p=>p.peer));
  if(!G){const ms=members();
   if(ms.length>=1&&ms[0].isMe&&roomSz()>=2){const sd=seatMap().filter(Boolean),hs=[ms[0],...sd];
