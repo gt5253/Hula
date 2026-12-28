@@ -296,6 +296,8 @@ html,body,button{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .sig.l3 i{background:#5fe08a}.sig.l2 i:nth-child(-n+2){background:#ffd24a}.sig.l1 i:nth-child(1){background:#ff6a6a}
 .gvb2{position:absolute;bottom:10px;right:24%;z-index:5;background:#5a2a2a;border:2px solid #ff8a8a;color:#fff;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:800;line-height:1.15}.gvb2.lk{opacity:.35;pointer-events:none}.gvb2.cf{background:#a32a2a;border-color:#fff}
 @keyframes prs{0%{transform:scale(1)}35%{transform:scale(.86);filter:brightness(1.3)}100%{transform:scale(1)}}.tyb.prs{animation:prs .25s ease-out}.tyb:active{transform:scale(.9)}
+.idrow{display:flex;gap:8px;align-items:center}.idrow .in{flex:1;min-width:0}.idrow .btn{white-space:nowrap;padding:8px 14px}.idmsg{margin:4px 0 0;font-size:12px}.idacc{margin:2px 0 8px;font-size:11px;opacity:.7}
+.rfq{position:absolute;inset:0;z-index:90;background:#0009;display:flex;align-items:center;justify-content:center}.rfqb{background:#16382a;border:2px solid var(--gold);border-radius:16px;padding:18px 22px;text-align:center;max-width:88%}.rfqb h3{margin:0 0 6px;color:var(--gold)}.rfqb p{margin:0 0 14px}.rfqb .row{justify-content:center;gap:10px;display:flex}
 </style></head><body><div id="app"></div>
 <script>
 const S=['♠','♥','♦','♣'],R=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],FACE=['😎','🤖','👽','🦊'];
@@ -304,9 +306,13 @@ let G=null,cfg={ai:3,war:true,mn:2,sz:4,lsz:0},T=0,WT1=0,WT2=0,SCR='home';
 let LMD='war',LCODE='',SMD='war',SPW='',SJN='',RST=0;
 let REC={g:0,w:0,sg:0,sw:0,mg:0,mw:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('hula.rec')||'{}'))}catch(e){}
 const saveRec=()=>{try{localStorage.setItem('hula.rec',JSON.stringify(REC))}catch(e){}};
-const myPts=()=>{const v=+localStorage.getItem('hula.pts');return isFinite(v)&&localStorage.getItem('hula.pts')!==null?v:1000};
-function addRec(){try{if(G&&G.sc&&G.sc[0]!=null)localStorage.setItem('hula.pts',String(Math.max(0,G.sc[0]|0)))}catch(e){}const w=/· 승자$/.test(String((G.over.ex||[])[0]||''));REC.g++;if(w)REC.w++;if(G.net){REC.mg++;if(w)REC.mw++}else{REC.sg++;if(w)REC.sw++}saveRec()}
-function resetRec(){if(!RST){RST=1;render();setTimeout(()=>{RST=0;if(SCR==='profile'&&!G)render()},3000);return}RST=0;REC={g:0,w:0,sg:0,sw:0,mg:0,mw:0};saveRec();render()}
+const REFILL=300;/* 나중에: 하루 3번 무료, 그 뒤는 광고 보고 충전 */
+const myPts=()=>{const v=+localStorage.getItem('hula.pts');return isFinite(v)&&localStorage.getItem('hula.pts')!==null?Math.max(0,v):1000};
+let RFQ=false;
+function rfqHTML(){return RFQ?`<div class="rfq"><div class="rfqb"><h3>포인트를 다 잃었어요</h3><p>${REFILL}점을 채워 드릴까요?</p><div class="row"><button class="btn go lg" onclick="rfqYes()">${REFILL}점 채우기</button><button class="btn lg" onclick="RFQ=false;render()">나중에</button></div></div></div>`:''}
+function rfqYes(){/* 나중에: 하루 3번 무료, 그 뒤엔 여기서 광고를 보여 주고 채우기 */try{localStorage.setItem('hula.pts',String(REFILL))}catch(e){}RFQ=false;accSave();if(G)toast(`${REFILL}점을 채웠어요`);else NMSG=`${REFILL}점을 채웠어요`;render()}
+function addRec(){try{if(G&&G.sc&&G.sc[0]!=null)localStorage.setItem('hula.pts',String(Math.max(0,G.sc[0]|0)))}catch(e){}const w=/· 승자$/.test(String((G.over.ex||[])[0]||''));REC.g++;if(w)REC.w++;if(G.net){REC.mg++;if(w)REC.mw++}else{REC.sg++;if(w)REC.sw++}saveRec();accSave()}
+function resetRec(){if(!RST){RST=1;render();setTimeout(()=>{RST=0;if(SCR==='profile'&&!G)render()},3000);return}RST=0;REC={g:0,w:0,sg:0,sw:0,mg:0,mw:0};saveRec();accSave();render()}
 const MS=()=>['home','lobby','secret'].includes(SCR);
 const DEF={name:'나',animal:'bear',vol:.7,mute:false,vib:true,limit:30,spd:1,sort:'s',pid:'',bg:0,bgv:1,ui:3};
 let SET={...DEF};try{Object.assign(SET,JSON.parse(localStorage.getItem('hula.set')||'{}'))}catch(e){}
@@ -325,7 +331,7 @@ const UIS=['소프트 플랫','프로스트 글래스','우드 프리미엄','�
 const uiPick=()=>`<div class="row">${UIS.map((n,i)=>`<button class="btn uisw${SET.ui===i+1?' on':''}" onclick="setUi(${i+1})">${n}</button>`).join('')}</div>`;
 function setUi(i){SET.ui=i;save();document.body.className='u'+i;render()}
 const save=()=>{try{localStorage.setItem('hula.set',JSON.stringify(SET))}catch(e){}};
-const APP_VER='v1222.4';
+const APP_VER='v1228.4';
 let SOFF=0;const sNow=()=>Date.now()+SOFF;let NEWV='';
 /* ---------- 다국어 (한국어 · English · 中文 · 日本語) ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['zh','中文'],['ja','日本語'],['fr','Français'],['hi','हिन्दी'],['ru','Русский'],['de','Deutsch'],['es','Español']];
@@ -492,9 +498,10 @@ function togglePin(){if(!G||G.over)return;syncOrd();const ids=G.sel.filter(i=>G.
 
 /* ---------- 게임 시작 ---------- */
 function init(n,war,keep){clearWin();clearTimeout(T);let d=[],id=0;for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({id:id++,s,r});sh(d);
- const st=keep?(G.start+1)%n:0,sc=keep?G.sc:Array(n).fill(1000);
+ const rfl=keep&&G.sc?G.sc.map(x=>x<=0):[];const st=keep?(G.start+1)%n:0,sc=keep?G.sc.map(x=>x<=0?REFILL:x):Array(n).fill(1000);
  G={n,war,start:st,hands:Array.from({length:n},(_,p)=>d.splice(0,p===st?8:7)),melds:[],deck:d,disc:[],turn:st,phase:'play',tid:0,first:true,tt:-1,tl:LIM(),lt:Date.now(),av:keep?G.av:pickAv(n),quit:false,sel:[],win:null,tq:null,back:0,over:null,msg:'',sc,log:[`새 판 시작 · ${pn(st)}부터 (8장, 뽑기 없이 시작)`],ord:[],pin:new Set()};
  if(NET&&NET.host)netMeta();
+ rfl.forEach((b,i)=>{if(b)lg(`${pn(i)} 포인트를 다 써서 ${REFILL}점 충전`)});if(rfl[0])setTimeout(()=>toast(`포인트를 다 써서 ${REFILL}점을 채워 드렸어요`),400);
  G.ord=meldFirst([...G.hands[0]],SET.sort);
  lastSig='';const N=G.hands.reduce((a,h)=>a+h.length,0);dealEnd=(DEALT0=Date.now())+DTOT+GR;snd('deal',N);render()}
 const mine=()=>G&&!G.over&&G.turn===0&&Date.now()>=dealEnd;
@@ -766,12 +773,36 @@ const go=s=>{SCR=s;NMSG='';RST=0;STY=0;render();if(MS()&&!ROOM)tryRoom()};
 const goL=md=>{LMD=md;go('lobby')};
 function leave(){clearWin();clearTimeout(T);if(NET&&G&&G.net){try{NET.r.emit('hula',{x:'bye',pid:SET.pid}).catch(()=>{})}catch(e){}}
  try{localStorage.removeItem('hula.room')}catch(e){}const n=NET;TUTG=null;G=null;if(n)setTimeout(netLeave,250);SCR='home';render()}
-function setName(v){SET.name=v.slice(0,8);save()}
-function setAnimal(k){SET.animal=k;save();render()}
+function setName(v){if(ACC.ok)return;SET.name=v.slice(0,8);save()}
+/* ===== 계정: 자동 생성(익명) → 아이디 바꾸기 → (나중에) 구글 연결 ===== */
+const ACC={ok:false,uid:'',msg:'',busy:false};
+const nkey=n=>String(n).trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_');
+const okName=n=>/^[가-힣A-Za-z0-9_]{2,8}$/.test(n);
+function accRef(path){const{D,db}=FBS;return D.ref(db,FBP.replace(/^\/|\/$/g,'')+'/'+path)}
+async function accClaim(name){const{D}=FBS,u=ACC.uid;const r=await D.runTransaction(accRef('names/'+nkey(name)),cur=>(cur===null||cur===undefined||cur===u)?u:undefined);return !!(r&&r.committed)}
+async function accRelease(name){if(!name)return;const{D}=FBS,u=ACC.uid;try{await D.runTransaction(accRef('names/'+nkey(name)),cur=>cur===u?null:undefined)}catch(e){}}
+function accSave(extra){if(!ACC.ok)return;try{FBS.D.update(accRef('users/'+ACC.uid),Object.assign({an:SET.animal,pts:myPts(),rec:REC,t:Date.now()},extra||{})).catch(()=>{})}catch(e){}}
+async function accStart(){try{const{U,app}=FBS;const auth=U.getAuth(app);FBS.auth=auth;
+  const user=await new Promise((res,rej)=>{let done=0;const un=U.onAuthStateChanged(auth,u=>{if(u&&!done){done=1;try{un()}catch(e){}res(u)}});setTimeout(()=>{if(!done){U.signInAnonymously(auth).catch(rej)}},300);setTimeout(()=>{if(!done)rej(new Error('timeout'))},15000)});
+  ACC.uid=user.uid;SET.pid=user.uid.slice(0,12);save();
+  const sn=await FBS.D.get(accRef('users/'+ACC.uid));const v=sn&&sn.exists()?sn.val():null;
+  if(v&&v.nm){SET.name=v.nm;if(v.an&&ANI[v.an])SET.animal=v.an;if(v.pts!=null)try{localStorage.setItem('hula.pts',String(v.pts|0))}catch(e){}if(v.rec)Object.assign(REC,v.rec);save();saveRec();ACC.ok=true}
+  else{let base=(SET.name||'').trim().replace(/[^가-힣A-Za-z0-9_]/g,'').slice(0,8);if(!okName(base)||base==='나')base='손님';let nm=base,got=false;
+   for(let i=0;i<8&&!got;i++){if(i>0||base==='손님')nm=(base.slice(0,4)+String(Math.floor(1000+Math.random()*9000))).slice(0,8);got=await accClaim(nm)}
+   if(!got)throw new Error('name');SET.name=nm;save();ACC.ok=true;await FBS.D.set(accRef('users/'+ACC.uid),{nm,an:SET.animal,pts:myPts(),rec:REC,c:Date.now(),t:Date.now()})}
+  if(!G&&(SCR==='profile'||MS()))render()}catch(e){console.warn('계정 준비 실패, 이 폰에만 저장해요',e);ACC.ok=false}}
+async function changeId(){if(!ACC.ok||ACC.busy)return;const el=document.getElementById('pnm');const nm=(el?el.value:'').trim();
+ if(nm===SET.name){ACC.msg='지금 쓰는 아이디예요';render();return}
+ if(!okName(nm)){ACC.msg='2~8자, 한글·영문·숫자만 쓸 수 있어요';render();return}
+ ACC.busy=true;ACC.msg='확인 중…';render();
+ try{const ok=await accClaim(nm);if(!ok){ACC.msg='이미 누가 쓰고 있는 아이디예요';ACC.busy=false;render();return}
+  const old=SET.name;SET.name=nm;save();accSave({nm});if(nkey(old)!==nkey(nm))accRelease(old);ACC.msg='아이디를 바꿨어요';if(ROOM)try{mainPres()}catch(e){}}
+ catch(e){ACC.msg='연결이 불안해요. 잠시 후 다시 해 주세요'}ACC.busy=false;render()}
+function setAnimal(k){SET.animal=k;save();accSave();render()}
 function setVol(v){SET.vol=v/100;save();const e=document.getElementById('vv');if(e)e.textContent=v;if(MG)MG.gain.value=SET.mute?0:SET.vol}
 function tg(k){SET[k]=!SET[k];save();if(MG)MG.gain.value=SET.mute?0:SET.vol;render();if(k==='mute'&&!SET.mute)snd('reg')}
 function setOpt(k,v){SET[k]=v;save();if(k==='lang')I18N.apply();render()}
-function resetSet(){SET={...DEF,pid:SET.pid,lang:SET.lang};applyBg();save();render()}
+function resetSet(){SET={...DEF,pid:SET.pid,lang:SET.lang,...(ACC.ok?{name:SET.name,animal:SET.animal}:{})};applyBg();save();render()}
 function pickAv(n){const o=Object.keys(ANI).filter(k=>k!==SET.animal);sh(o);return [SET.animal,...o.slice(0,n-1)]}
 const chips=(k,o)=>o.map(([l,v])=>`<button class="btn${SET[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?`'${v}'`:v})">${l}</button>`).join('');
 const BACK=t=>`<button class="btn back" onclick="go('${t}')">← 뒤로</button>`;
@@ -782,7 +813,7 @@ function menuHTML(){
   <div class="row"><button class="btn go lg" onclick="init(cfg.ai+1,cfg.war)">게임 시작</button></div></div>`;
  if(SCR==='lobby'||SCR==='secret'||NET)return multiHTML();
  if(SCR==='profile'){const r=REC,wr=n=>n.g?Math.round(n.w/n.g*100):0;return `<div class="scr big">${BACK('home')}<h2>프로필</h2><div class="sgrid">
-  <section><h3>프로필</h3><label>이름</label><input class="in" id="pnm" maxlength="8" value="${esc(SET.name)}" oninput="setName(this.value)"><label>캐릭터</label>
+  <section><h3>프로필</h3>${ACC.ok?`<label>아이디</label><div class="idrow"><input class="in" id="pnm" maxlength="8" value="${esc(SET.name)}"><button class="btn go" onclick="changeId()"${ACC.busy?' disabled':''}>바꾸기</button></div><p class="mu idmsg">${esc(ACC.msg||'2~8자 · 다른 사람과 겹치지 않는 아이디')}</p><p class="mu idacc">계정: 자동 생성됨 · 구글 연결은 곧 추가돼요</p>`:`<label>이름</label><input class="in" id="pnm" maxlength="8" value="${esc(SET.name)}" oninput="setName(this.value)"><p class="mu idacc">서버 계정 준비 전이라 이 폰에만 저장돼요</p>`}<label>캐릭터</label>
    <div class="pick">${Object.keys(ANI).map(k=>`<button class="pk${SET.animal===k?' on':''}" onclick="setAnimal('${k}')"><div class="pv">${aSVG(k)}</div><small>${ANI[k].n}</small></button>`).join('')}</div></section>
   <section><h3>통산 전적</h3><div class="pst"><div class="pv">${aSVG(SET.animal)}</div><div><b>${esc(pn(0))}</b><div class="wr">${wr(r)}<small>%</small></div><small>승률</small></div></div>
    <div class="stat"><div><b>${r.g}</b><small>판</small></div><div><b>${r.w}</b><small>승</small></div><div><b>${r.g-r.w}</b><small>패</small></div></div>
@@ -831,7 +862,7 @@ function mch(a,b,d){const an=a.childNodes,bn=[...b.childNodes];if(d>8){a.innerHT
   mch(x,y,d+1)}
  while(an.length>bn.length)a.removeChild(a.lastChild)}
 function render(){const A=document.getElementById('app');
- if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.dataset.g='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div><div class="verIn${SCR==='home'?' big':''}">${APP_VER}</div>`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
+ if(!G){const ae=document.activeElement,fid=ae&&ae.id&&ae.tagName==='INPUT'&&A.contains(ae)?ae.id:null,ss=fid?[ae.selectionStart,ae.selectionEnd]:null;A.className='start';A.style.gridTemplateColumns='';A.dataset.g='';A.innerHTML=`<div class="stw" id="stw">${menuHTML()}</div><div class="verIn${SCR==='home'?' big':''}">${APP_VER}</div>${rfqHTML()}`;fit();stClamp();if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(ss[0],ss[1])}catch(_){}}}return}
  if(G.over&&!G.tut&&!G.recd){G.recd=1;addRec()}
  if(G.over&&G.net&&NET&&!G.lvc){G.lvc=1;const aw=G.awp&&G.awp[0],np=G.sc[0]<=0;if(aw||np){const gid=G.gid;setTimeout(()=>{if(G&&G.gid===gid&&G.over)leaveNet(np?'포인트가 없어서 방에서 나왔어요':'자리비움 상태로 판이 끝나서 방에서 나왔어요')},aw?2000:9000)}}
  if(G.phase==='tq'&&G.turn===0&&!G.over&&G.smode&&!G.tqClr){G.smode=null;G.tqClr=1}if(G.phase!=='tq'){G.tqClr=0;G.tqT=0;G.gvc=0}
@@ -907,9 +938,9 @@ const FBCFG={apiKey:"AIzaSyBTD1CdJdK-ZhaVsX6ooHyl_7voi_cWWMc",authDomain:"dhgbbr
 const FBSDK='https://www.gstatic.com/firebasejs/10.12.2/';
 /* 공식 Firebase 연결 도구: 한 번 연결해 두고 계속 주고받음, 끊기면 서버가 알아서 정리. 못 불러오면 예전 방식(REST)으로 */
 let FBS=null;
-function loadFB(ms){return Promise.race([(async()=>{const A=await import(FBSDK+'firebase-app.js'),D=await import(FBSDK+'firebase-database.js');const app=A.initializeApp(FBCFG),db=D.getDatabase(app);
+function loadFB(ms){return Promise.race([(async()=>{const A=await import(FBSDK+'firebase-app.js'),D=await import(FBSDK+'firebase-database.js');const app=A.initializeApp(FBCFG),db=D.getDatabase(app);let U=null;try{U=await import(FBSDK+'firebase-auth.js')}catch(e){}
   D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>{const v=s.val();if(typeof v==='number')SOFF=Math.round(v)});
-  const c={ok:false};D.onValue(D.ref(db,'.info/connected'),s=>{c.ok=s.val()===true});FBS={D,db,c};return FBS})().catch(e=>{console.warn('Firebase SDK 불러오기 실패, REST로',e);return null}),
+  const c={ok:false};D.onValue(D.ref(db,'.info/connected'),s=>{c.ok=s.val()===true});FBS={D,db,c,U,app};if(U)setTimeout(accStart,0);return FBS})().catch(e=>{console.warn('Firebase SDK 불러오기 실패, REST로',e);return null}),
  new Promise(r=>setTimeout(()=>r(null),ms))])}
 function makeFB(){
  const me=Math.random().toString(36).slice(2,10),rooms={};
@@ -1031,6 +1062,7 @@ function mainPres(){if(!ROOM)return;try{const w=NET&&!G&&!NET.S,ms=NET?members()
  const ro=pg?(G.rf?G.rf.v.filter(Boolean).length:G.hu.filter((h,i)=>i>0&&G.lft&&G.lft[i]).length):op?freeSeats():0;
  ROOM.presence({v:APP_VER,md:NET?roomMd():null,rm:op&&(ro>0||pg)?NET.code:null,ro:op&&(ro>0||pg)?ro:null,rs:op?(pg?G.n:roomSz()):null,rc:op?(ms[0].presence.t||0):null,pg:op&&pg?1:null}).catch(()=>{})}catch(e){}}
 const mdCnt=md=>ROOM?uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&p.presence&&p.presence.md===md)).length:0;
+function roomInfo(c){if(!ROOM)return null;let r=null;uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&!p.isMe&&p.presence&&p.presence.v===APP_VER&&String(p.presence.rm||'')===c)).forEach(p=>{const q=p.presence;if(!r||q.pg)r={c,md:q.md,rs:(q.rs|0)||4,ro:q.ro|0,pg:!!q.pg}});return r}
 function roomList(md){if(!ROOM)return[];const by={};
  uniq(ROOM.peers().filter(p=>p.kind==='viewer'&&!p.isMe&&p.presence&&p.presence.md===md&&p.presence.v===APP_VER&&p.presence.rm&&(p.presence.ro>0||p.presence.pg))).forEach(p=>{const q=p.presence,c=String(q.rm).replace(/[^a-z0-9]/g,'');if(!c||(NET&&c===NET.code))return;const o=by[c];
   if(!o||q.pg||(!o.pg&&(q.rc||0)<o.rc))by[c]={c,rs:(q.rs|0)||4,ro:q.ro|0,rc:q.rc||q.t||0,pg:!!q.pg}});
@@ -1048,13 +1080,13 @@ function makeRoom(md){if(NET)return;const z=cfg.lsz||4;netJoin(mkCode(),md,true,
 function makeSecret(){const c=(SPW||'').replace(/[^0-9]/g,'');if(c.length!==5){NMSG='비밀번호 숫자 5자리를 입력하세요';return render()}netJoin(c,SMD,true,true,{sl:'xxx',chk:'mk'})}
 function joinCode(v,secret){const c=String(v||'').replace(/[^0-9]/g,'');if(c.length!==(secret?5:6)){NMSG=secret?'비밀번호 숫자 5자리를 입력하세요':'방 번호 6자리를 입력하세요';return render()}netJoin(c,null,true,false,{chk:'jn'})}
 function tryRoom(){if(!hasCl()){return Promise.resolve(ROOMP).then(()=>{const r=fbRoom();if(r&&!ROOM){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}}return r})}return hasCl()?claude.use('room').then(r=>{if(r){ROOM=r;try{r.onPeers(()=>{if(!G&&!NET&&MS())render()})}catch(e){}if(!G&&MS()&&!NET)render()}return r}).catch(()=>null):Promise.resolve(null)}
-async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;NMSG='';code=(code||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function netJoin(code,md,byCode,priv,o){o=o||{};if(NET)return;if(myPts()<=0){RFQ=true;render();return}NMSG='';code=(code||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  if(code.length<4){NMSG='방 번호를 입력하세요';return render()}
  if(!ROOM){NMSG='실시간 연결 확인 중… (최대 12초)';render();ROOM=await Promise.race([ROOMP,new Promise(r=>setTimeout(()=>r(null),12000))]);if(!ROOM){NMSG='다시 연결하는 중… (최대 12초)';render();ROOM=await Promise.race([tryRoom(),new Promise(r=>setTimeout(()=>r(null),12000))])}NMSG=''}
  if(!ROOM){NMSG=window.claude?'이 화면에서는 실시간 연결이 허용되지 않았어요 (두 번 시도했어요). 기여자 이상으로 공유됐는지, Claude에 로그인했는지 확인해 주세요':'이 화면에서는 실시간 기능을 쓸 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요';return render()}
  NMSG='방에 들어가는 중…';render();
  try{const r=await ROOM.join('h'+code);NET={host:false,code,r,gid:0,last:'',plan:null,un:[],pl:[],miss:{},hl:0,ev:0,ep:null,md0:md||null,rdy:0,drop:{},nx:new Set(),S:null,byCode:!!byCode,alone:0,priv:!!priv,lsz:cfg.lsz,msl:o.sl||null,mpv:priv?1:0};
-  NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;hostChg();mirror();claim();mainPres();if(!G&&MS())render()}));
+  NET.un.push(r.on('hula',onMsg),r.onPeers(()=>{if(!NET)return;kzClean();hostChg();mirror();claim();mainPres();if(!G&&MS())render()}));
   const pr={v:APP_VER,nm:((SET.name||'').trim()||'나').slice(0,8),an:SET.animal,t:Date.now(),pid:SET.pid,wr:REC.g?Math.round(REC.w/REC.g*100)/100:.5,md:md||null,rdy:0,sz:o.sz||cfg.lsz||4,pv:priv?1:0};if(o.sl)pr.sl=SLD(o.sl);
   const pw=r.presence(pr);NMSG='';mainPres();render();await pw;mainPres();saveRoom();render();
   if(!o.sl&&!o.chk){const me=NET;setTimeout(()=>{if(NET!==me||G||NET.S||members().length>1)return;ghostChk(me)},7000)}
@@ -1095,14 +1127,22 @@ function netMeta(){G.net=1;G.hu=NET.plan.hu;G.nm=NET.plan.nm;G.av=NET.plan.av;G.
 const rdCnt=()=>NET?(NET.host?NET.nx.size:(G.rd||[]).length):0;
 function nextGame(){if(!NET){init(G.n,G.war,1);return}if(GST())return send({a:'next'});NET.nx.add(0);checkNext()}
 const outSeat=i=>i>0&&((G.lft&&G.lft[i])||(G.hu[i]&&((G.awp&&G.awp[i])||G.sc[i]<=0)));
-function checkNext(){if(!G||!G.over)return;if(G.rf)return refillTick();
+function hostOut(){if(!NET||!NET.host||!G||G.tut)return false;if(NET.hoq)return true;NET.hoq=1;NET.nx.add(0);const ids=new Set(NET.r.peers().map(p=>p.peer));let bp=null,br=1e9;
+ for(let i=1;i<G.n;i++){const pe=NET.pl[i];if(!pe||!G.hu[i]||outSeat(i)||(NET.gone&&NET.gone[i])||!ids.has(pe))continue;const r=(NET.r.rtOf&&NET.r.rtOf(pe))||999;if(r<br){br=r;bp=pe}}
+ if(bp){bcast(true);setTimeout(()=>{if(NET&&NET.host)handOff(bp)},150);return true}
+ const code=NET.code,md=(()=>{try{return roomMd()}catch(e){return LMD}})();try{localStorage.setItem('hula.pts','0')}catch(e){}accSave();RFQ=true;
+ clearWin();clearTimeout(T);G=null;netLeave();try{localStorage.setItem('hula.room',JSON.stringify({code,ts:Date.now()}))}catch(e){}if(md)LMD=md;SCR='lobby';NMSG='포인트를 다 잃어 방에서 나왔어요';STY=0;render();return true}
+function checkNext(){if(!G||!G.over)return;if(G.rf)return refillTick();if(G.sc[0]<=0&&hostOut())return;
  const hs=G.hu.map((h,i)=>h&&!(NET.gone&&NET.gone[i])&&!outSeat(i)?i:-1).filter(i=>i>=0);
  if(!hs.every(i=>NET.nx.has(i)))return render();
  const v=G.hu.map((h,i)=>outSeat(i));if(!v.some(Boolean))return init(G.n,G.war,1);
- NET.out=NET.out||new Set();v.forEach((x,i)=>{if(x){if(NET.plan.pp[i])NET.out.add(NET.plan.pp[i]);if(NET.pl[i])NET.out.add(NET.pl[i]);G.hu[i]=false;NET.pl[i]=null;NET.plan.pp[i]='';(G.awp=G.awp||[])[i]=false;lg(`${pn(i)} 방에서 나갔어요`)}});
+ NET.out=NET.out||new Set();NET.kz=NET.kz||new Set();v.forEach((x,i)=>{if(x){const zero=G.sc[i]<=0&&!(G.lft&&G.lft[i])&&!(G.awp&&G.awp[i]);
+  if(zero){if(NET.pl[i])NET.kz.add(NET.pl[i])}else{if(NET.plan.pp[i])NET.out.add(NET.plan.pp[i]);if(NET.pl[i])NET.out.add(NET.pl[i])}
+  G.hu[i]=false;NET.pl[i]=null;NET.plan.pp[i]='';(G.awp=G.awp||[])[i]=false;lg(zero?`${pn(i)} 포인트를 다 잃어 방에서 나갔어요`:`${pn(i)} 방에서 나갔어요`)}});
  G.rf={t:Date.now()+10000,v};NET.last='';mainPres();refillTick()}
-function refillTick(){if(!G||!G.rf||!NET||!NET.host)return;const v=G.rf.v,used=new Set(NET.pl.filter(Boolean)),pids=new Set(NET.plan.pp.filter(Boolean));
- members().filter(p=>!used.has(p.peer)&&!pids.has(p.presence.pid)&&p.presence.nm!=null&&!(NET.out&&(NET.out.has(p.peer)||NET.out.has(p.presence.pid)))).forEach(p=>{const i=v.findIndex(Boolean);if(i<0)return;
+function kzClean(){if(!NET||!NET.kz||!NET.kz.size)return;const live=new Set(NET.r.peers().filter(p=>p.kind==='viewer').map(p=>p.peer));[...NET.kz].forEach(k=>{if(!live.has(k))NET.kz.delete(k)})}
+function refillTick(){if(!G||!G.rf||!NET||!NET.host)return;kzClean();const v=G.rf.v,used=new Set(NET.pl.filter(Boolean)),pids=new Set(NET.plan.pp.filter(Boolean));
+ members().filter(p=>!used.has(p.peer)&&!pids.has(p.presence.pid)&&p.presence.nm!=null&&!(NET.out&&(NET.out.has(p.peer)||NET.out.has(p.presence.pid)))&&!(NET.kz&&NET.kz.has(p.peer))).forEach(p=>{const i=v.findIndex(Boolean);if(i<0)return;
   v[i]=false;NET.pl[i]=p.peer;G.hu[i]=true;G.nm[i]=String(p.presence.nm).slice(0,8);NET.plan.pp[i]=String(p.presence.pid||'').slice(0,12);
   const an=p.presence.an;if(ANI[an]&&!G.av.includes(an))G.av[i]=an;G.sc[i]=1000;(NET.plan.wr=NET.plan.wr||[])[i]=p.presence.wr!=null?+p.presence.wr:.5;lg(`${G.nm[i]} 들어왔어요`)});
  if(v.some(Boolean)&&Date.now()<G.rf.t){NET.last='';mainPres();render();return}
@@ -1113,7 +1153,7 @@ function refillTick(){if(!G||!G.rf||!NET||!NET.host)return;const v=G.rf.v,used=n
  G.sc=pick(G.sc);G.av=NET.plan.av;G.start=st;G.n=keep.length;NET.gone={};NET.miss={};NET.drop={};NET.nx=new Set();mainPres();init(G.n,G.war,1)}
 function snap(){return{lf:Array.from({length:G.n},(_,i)=>G.lft&&G.lft[i]?1:0),g:G.gid,ev:NET.ev,ep:NET.ep,n:G.n,w:G.war?1:0,lm:G.lim,nm:G.nm,av:G.av,pl:NET.pl,pp:NET.plan.pp,hu:G.hu.map(x=>x?1:0),st:G.start,rd:[...NET.nx],
  h:G.hands.map(h=>h.map(c=>c.id)),m:G.melds.map(m=>({o:m.o,c:m.cards.map(c=>c.id),q:m.seven?1:0,t:m.tid})),dk:G.deck.map(c=>c.id),dc:G.disc.map(c=>c.id),
- tu:G.turn,ph:G.phase,ti:G.tid,ou:NET.out?[...NET.out].slice(-20):[],rf:G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):0,rv:G.rf?G.rf.v.map(x=>x?1:0):0,f:G.first?1:0,wn:G.win?{f:G.win.from,c:G.win.card.id}:0,tq:G.tq?G.tq.id:-1,bk:G.back,sc:G.sc,
+ tu:G.turn,ph:G.phase,ti:G.tid,ou:NET.out?[...NET.out].slice(-20):[],kz:NET.kz?[...NET.kz].slice(-20):[],rf:G.rf?Math.max(0,Math.ceil((G.rf.t-Date.now())/1000)):0,rv:G.rf?G.rf.v.map(x=>x?1:0):0,f:G.first?1:0,wn:G.win?{f:G.win.from,c:G.win.card.id}:0,tq:G.tq?G.tq.id:-1,bk:G.back,sc:G.sc,
  ov:G.over?{t:G.over.t,sc:G.over.sc,pen:G.over.pen,ex:G.over.ex,h:G.over.hula?1:0}:0,
  pd:Array.from({length:G.n},(_,i)=>G.pd&&G.pd[i]?1:0),aw:Array.from({length:G.n},(_,i)=>G.awp&&G.awp[i]?1:0)}}
 function bcast(force){if(!NET||!NET.host||!G||!G.gid)return;const S=snap(),j=JSON.stringify(S);if(!force&&j===NET.last)return;NET.last=j;
@@ -1145,7 +1185,10 @@ function hAct(m){const d=m.data,s=NET.pl.indexOf(m.peer);if(!G||s<1||!G.hu[s]||d
   case'sd':if(G.turn===s&&G.win&&G.phase==='draw'&&G.win.from!==s&&Date.now()-(G.win.t0||0)>=1700){clearWin();G.win=null;doDraw(s,false)}break;
   case'ty':tyClaim(s,d.ts);break}}
 const CD=id=>({id,s:id/13|0,r:id%13+1});
-function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;
+function applyState(S){try{const me=myPeer(),s=me?S.pl.indexOf(me):-1;if(s>=0&&G&&G.over&&G.sc&&G.sc[0]<=0&&Array.isArray(S.sc)&&S.sc[s]>0&&!S.ov)setTimeout(()=>toast(`포인트를 다 써서 ${REFILL}점을 채워 드렸어요`),400);
+ if(s<0&&G&&G.net&&Array.isArray(S.kz)&&S.kz.includes(me)){const code=NET.code,md=(()=>{try{return roomMd()}catch(e){return LMD}})();try{localStorage.setItem('hula.pts','0')}catch(e){}accSave();RFQ=true;
+  clearWin();clearTimeout(T);G=null;netLeave();try{localStorage.setItem('hula.room',JSON.stringify({code,ts:Date.now()}))}catch(e){}BACKOK[code]=true;
+  if(md)LMD=md;SCR='lobby';NMSG='포인트를 다 잃어 방에서 나왔어요';STY=0;render();return}
  if(s<0&&Array.isArray(S.ou)&&S.ou.includes(String(SET.pid))){if(G)return;netLeave();NMSG='직접 나간 방에는 다시 들어갈 수 없어요';render();return}
  if(s<0){if(G)return;NET.S=S;NET.W={nm:S.nm,hu:S.hu,n:S.n,ov:!!S.ov,rf:S.rf|0,rv:S.rv||null};NMSG='';render();return}
  const kk=JSON.stringify(Object.assign({},S,{tl:0}));if(G&&G.gid===S.g&&NET.lk===kk){NET.S=S;G.tl=S.tl;G.lt=Date.now();return}NET.lk=kk;
@@ -1219,9 +1262,9 @@ function multiHTML(){
    <small>숫자 5자리를 다 넣으면 바로 들어가요</small></section></div></div>`}
  if(!NET){const md=LMD,z=cfg.lsz,l=roomList(md).filter(x=>!z||x.rs===z);
   let back='';try{const b=JSON.parse(localStorage.getItem('hula.room')||'null');if(b&&Date.now()-b.ts<1800000)back=String(b.code).replace(/[^a-z0-9]/g,'')}catch(e){}
-  if(back&&BACKOK[back]!==true){if(BACKOK[back]===undefined)chkBack(back);back=''}
+  const bi=back?roomInfo(back):null;if(back&&!bi&&BACKOK[back]!==true){if(BACKOK[back]===undefined)chkBack(back);back=''}
   return `<div class="scr lob">${BACK('home')}<h2>${md==='war'?'전투훌라':'일반훌라'} <small>${mdCnt(md)}명 참여 중</small></h2>${msg}
-  <div class="row"><small>방 번호로 찾기</small><input class="in pw" id="lcd" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(LCODE)}" oninput="LCODE=this.value.replace(/[^0-9]/g,'').slice(0,6);this.value=LCODE"><button class="btn" onclick="joinCode(LCODE)">입장</button>${back?`<button class="btn warn" onclick="netJoin('${back}',null,true)">하던 방 #${back}</button>`:''}</div>
+  <div class="row"><small>방 번호로 찾기</small><input class="in pw" id="lcd" inputmode="numeric" maxlength="6" placeholder="000000" value="${esc(LCODE)}" oninput="LCODE=this.value.replace(/[^0-9]/g,'').slice(0,6);this.value=LCODE"><button class="btn" onclick="joinCode(LCODE)">입장</button></div>${back?`<div class="row backrow">${bi&&bi.ro<=0?`<button class="btn" disabled>최근 방 #${back} · 꽉 찼어요 ${bi.rs}/${bi.rs}</button>`:`<button class="btn warn" onclick="netJoin('${back}',${bi&&bi.md?`'${bi.md}'`:'null'},true)">최근 방 #${back} 바로가기${bi?` · ${bi.pg?'플레이중':'대기중'} ${bi.rs-bi.ro}/${bi.rs}`:''}</button>`}</div>`:''}
   <div class="row"><small>인원</small>${[[0,'2~4명'],[2,'2명'],[3,'3명'],[4,'4명']].map(([n,t])=>`<button class="btn${z===n?' on':''}" onclick="cfg.lsz=${n};render()">${t}</button>`).join('')}</div>
   <div class="row"><button class="btn go lg" onclick="autoMatch('${md}')">참여하기</button><button class="btn lg" onclick="makeRoom('${md}')">방 만들기</button></div>
   <h3>방 목록 (${l.length})</h3>${l.length?`<div class="rlist">${l.map(x=>x.pg?`<button class="btn pgr"${x.ro>0?` onclick="netJoin('${x.c}','${md}',true)"`:' disabled'}><span>#${x.c}</span><small><i class="pgt">플레이중</i> ${x.rs-x.ro}/${x.rs}</small></button>`:`<button class="btn" onclick="netJoin('${x.c}','${md}',true)"><span>#${x.c}</span><small>${x.rs-x.ro}/${x.rs}</small></button>`).join('')}</div>`:'<p class="mu" style="text-align:center">지금 열린 방이 없어요. 참여하기를 누르면 새 방이 만들어져요</p>'}</div>`}
